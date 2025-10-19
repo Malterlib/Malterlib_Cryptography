@@ -9,9 +9,11 @@ namespace NMib::NCryptography
 {
 	DMibImpErrorClassDefine(CExceptionCryptography, NException::CException);
 #define DMibErrorCryptography(d_Description) DMibImpError(NMib::NCryptography::CExceptionCryptography, d_Description)
+#define DMibErrorInstanceCryptography(d_Description) DMibImpErrorInstance(NMib::NCryptography::CExceptionCryptography, d_Description)
 
 #ifndef DMibPNoShortCuts
 #	define DErrorCryptography(d_Description) DMibErrorCryptography(d_Description)
+#	define DErrorInstanceCryptography(d_Description) DMibErrorInstanceCryptography(d_Description)
 #endif
 }
 

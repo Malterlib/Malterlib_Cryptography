@@ -16,6 +16,7 @@ The Cryptography module provides comprehensive cryptographic functionality for t
 - **Random Data Generation**: Cryptographically secure random number generation
 - **UUID Generation**: Version 4 UUID generation
 - **Certificate Management**: X.509 certificate generation, validation, and system integration
+- **File signatures** use a manifest for files and directories or a detached signature for a single file.
 
 ### Special Components
 - **EncryptedStream**: Stream-based encryption/decryption for large data
@@ -86,6 +87,12 @@ The Cryptography module provides comprehensive cryptographic functionality for t
 ### Post-Quantum Keys
 
 Read `Documentation/PostQuantumKeys.md` before using the ML-DSA and SLH-DSA key types.
+
+### File Signing
+
+`fg_SignFiles` and `fg_VerifyFiles` sign and verify files and directories. Their defaults differ: signing makes no
+timestamp or post-quantum signature unless asked, and verification requires both. Read `Documentation/FileSigning.md`
+before using them.
 
 ### Using Symmetric Encryption
 ```cpp

@@ -83,6 +83,48 @@ namespace NMib::NCryptography::NBoringSSL
 		return pCertificateRequest;
 	}
 
+	// Returns null if the public key cannot be read. The caller releases the key with EVP_PKEY_free.
+	EVP_PKEY *fg_GetRequestPublicKey(X509_REQ *_pRequest)
+	{
+		if (EVP_PKEY *pKey = X509_REQ_get_pubkey(_pRequest))
+			return pKey;
+
+		// Extract SubjectPublicKeyInfo so fg_LoadPublicKeyFromDER can try the SLH-DSA algorithms omitted by the default decoder.
+		uint8 *pDer = nullptr;
+		int DerLen = i2d_X509_REQ(_pRequest, &pDer);
+		if (DerLen <= 0)
+			return nullptr;
+		auto CleanupDer = g_OnScopeExit / [&]
+			{
+				OPENSSL_free(pDer);
+			}
+		;
+
+		// The version and subject precede SubjectPublicKeyInfo in CertificationRequestInfo.
+		CBS Data, Request, Info, PublicKey;
+		CBS_init(&Data, pDer, DerLen);
+		if
+		(
+			!CBS_get_asn1(&Data, &Request, CBS_ASN1_SEQUENCE)
+			|| !CBS_get_asn1(&Request, &Info, CBS_ASN1_SEQUENCE)
+			|| !CBS_get_asn1(&Info, nullptr, CBS_ASN1_INTEGER)
+			|| !CBS_get_asn1(&Info, nullptr, CBS_ASN1_SEQUENCE)
+			|| !CBS_get_asn1_element(&Info, &PublicKey, CBS_ASN1_SEQUENCE)
+		)
+		{
+			return nullptr;
+		}
+
+		try
+		{
+			return fg_LoadPublicKeyFromDER(NContainer::CSecureByteVector(CBS_data(&PublicKey), CBS_len(&PublicKey)));
+		}
+		catch (CExceptionCryptography const &)
+		{
+			return nullptr;
+		}
+	}
+
 	NContainer::CSecureByteVector fg_ConvertKeyToBinary(EVP_PKEY *_pKey)
 	{
 		if (!_pKey)
