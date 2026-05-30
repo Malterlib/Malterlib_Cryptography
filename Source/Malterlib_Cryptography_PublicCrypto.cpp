@@ -132,6 +132,65 @@ namespace NMib::NCryptography
 			DMibErrorCryptography("Unsupported key type");
 	}
 
+	// Supply the RSA modulus and public exponent as unsigned big-endian integers. The result is a DER-encoded SubjectPublicKeyInfo.
+	// The function throws CExceptionCryptography for other key types or if BoringSSL cannot construct or encode the key.
+	NContainer::CSecureByteVector CPublicCrypto::fs_GetPublicKeyDataFromParameters(CPublicKeyParameters const &_Parameters)
+	{
+		return fg_RunProtectRegisters
+			(
+				[&]() -> decltype(auto)
+				{
+					if (!_Parameters.f_IsOfType<CPublicKeyParameters_RSA>())
+						DMibErrorCryptography("fs_GetPublicKeyDataFromParameters requires RSA parameters");
+
+					auto const &RsaParams = _Parameters.f_GetAsType<CPublicKeyParameters_RSA>();
+
+					ERR_clear_error();
+					BIGNUM *pModulus = BN_bin2bn(RsaParams.m_Modulus.f_GetArray(), aint(RsaParams.m_Modulus.f_GetLen()), nullptr);
+					auto CleanupModulus = g_OnScopeExit / [&]
+						{
+							BN_free(pModulus);
+						}
+					;
+					BIGNUM *pExponent = BN_bin2bn(RsaParams.m_Exponent.f_GetArray(), aint(RsaParams.m_Exponent.f_GetLen()), nullptr);
+					auto CleanupExponent = g_OnScopeExit / [&]
+						{
+							BN_free(pExponent);
+						}
+					;
+					if (!pModulus || !pExponent)
+						DMibErrorCryptography(fg_GetExceptionStr("Could not read the RSA modulus or public exponent"));
+
+					// The DER encoder can write keys that the decoder rejects. RSA_new_public_key checks the modulus and exponent as the decoder does.
+					RSA *pRSA = RSA_new_public_key(pModulus, pExponent);
+					auto CleanupRSA = g_OnScopeExit / [&]
+						{
+							RSA_free(pRSA);
+						}
+					;
+					if (!pRSA)
+						DMibErrorCryptography(fg_GetExceptionStr("Could not construct an RSA public key from the supplied modulus and public exponent"));
+
+					EVP_PKEY *pKey = EVP_PKEY_new();
+					auto CleanupKey = g_OnScopeExit / [&]
+						{
+							EVP_PKEY_free(pKey);
+						}
+					;
+					if (!pKey)
+						DMibErrorCryptography(fg_GetExceptionStr("EVP_PKEY_new failed"));
+
+					// EVP_PKEY_assign_RSA transfers ownership of pRSA to pKey only on success.
+					if (!EVP_PKEY_assign_RSA(pKey, pRSA))
+						DMibErrorCryptography(fg_GetExceptionStr("EVP_PKEY_assign_RSA failed"));
+					pRSA = nullptr;
+
+					return fg_ConvertPublicKeyToDER(pKey);
+				}
+			)
+		;
+	}
+
 	NContainer::CSecureByteVector CPublicCrypto::fs_SignMessage(NContainer::CSecureByteVector const &_Message, NContainer::CSecureByteVector const &_KeyData, EDigestType _Digest)
 	{
 		return fg_RunProtectRegisters
