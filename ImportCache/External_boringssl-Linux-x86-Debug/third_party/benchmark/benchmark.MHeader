@@ -29,7 +29,8 @@ Property.CMakeOutputPath_benchmark: string = `@('../..'->MakeAbsolute())`->MakeA
 	}
 	Target.Type "StaticLibrary"
 	Target.BaseName "benchmark_benchmark"
-	Target.BaseFileName "benchmark"
+	Target.FileExtension ".a"
+	Target.BaseFileName "libbenchmark"
 	%Group "third_party"
 	{
 		%Group "benchmark"
@@ -57,7 +58,7 @@ Property.CMakeOutputPath_benchmark: string = `@('../..'->MakeAbsolute())`->MakeA
 				%File `@('../../../../../../External/boringssl'->MakeAbsolute())/third_party/benchmark/src/benchmark.cc`
 				{
 					Compile.Type "C++"
-					Compile.PreprocessorDefines += [
+					Compile.PreprocessorDefines =+ [
 						"BENCHMARK_VERSION=\"v1.9.5\""
 					]
 				}
@@ -242,7 +243,8 @@ Property.CMakeOutputPath_benchmark: string = `@('../..'->MakeAbsolute())`->MakeA
 	}
 	Target.Type "StaticLibrary"
 	Target.BaseName "benchmark_benchmark_main"
-	Target.BaseFileName "benchmark_main"
+	Target.FileExtension ".a"
+	Target.BaseFileName "libbenchmark_main"
 	%Group "third_party"
 	{
 		%File `@('../../../../../../External/boringssl'->MakeAbsolute())/third_party/benchmark/src/benchmark_main.cc`
@@ -252,6 +254,7 @@ Property.CMakeOutputPath_benchmark: string = `@('../..'->MakeAbsolute())`->MakeA
 	}
 	%Dependency "Lib_benchmark_benchmark"
 	{
+		Dependency.CompileAfterGenerated true
 		Dependency.Indirect true
 		Dependency.IndirectOrdered true
 	}

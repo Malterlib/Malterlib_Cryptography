@@ -24,7 +24,7 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 						Compile
 						{
 							Type "Custom"
-							Custom_CommandLine `@(`@('../../../..'->MakeAbsolute())/BuildSystem/SafeMib/Binaries/ctest.exe`->MakeAbsolute()->EscapeHost()) -DMODEL=Experimental -S CMakeFiles/CTestScript.cmake -V`
+							Custom_CommandLine `MToolCTest -DMODEL=Experimental -S CMakeFiles/CTestScript.cmake -V`
 							AllowNonExisting true
 							Disabled false
 							Custom_WorkingDirectory `@('.'->MakeAbsolute())`->MakeAbsolute()
@@ -62,7 +62,7 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 						Compile
 						{
 							Type "Custom"
-							Custom_CommandLine `@(`@('../../../..'->MakeAbsolute())/BuildSystem/SafeMib/Binaries/ctest.exe`->MakeAbsolute()->EscapeHost()) -DMODEL=Nightly -S CMakeFiles/CTestScript.cmake -V`
+							Custom_CommandLine `MToolCTest -DMODEL=Nightly -S CMakeFiles/CTestScript.cmake -V`
 							AllowNonExisting true
 							Disabled false
 							Custom_WorkingDirectory `@('.'->MakeAbsolute())`->MakeAbsolute()
@@ -100,7 +100,7 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 						Compile
 						{
 							Type "Custom"
-							Custom_CommandLine `@(`@('../../../..'->MakeAbsolute())/BuildSystem/SafeMib/Binaries/ctest.exe`->MakeAbsolute()->EscapeHost()) -DMODEL=Continuous -S CMakeFiles/CTestScript.cmake -V`
+							Custom_CommandLine `MToolCTest -DMODEL=Continuous -S CMakeFiles/CTestScript.cmake -V`
 							AllowNonExisting true
 							Disabled false
 							Custom_WorkingDirectory `@('.'->MakeAbsolute())`->MakeAbsolute()
@@ -125,10 +125,13 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 			`@('../../../../External/boringssl'->MakeAbsolute())/third_party/googletest/googletest`->MakeAbsolute()
 		]
 		PreprocessorDefines += [
+			"NDEBUG",
 			"NOMINMAX",
+			"WIN32",
 			"WIN32_LEAN_AND_MEAN",
 			"_CRT_SECURE_NO_WARNINGS",
-			"_HAS_EXCEPTIONS=0"
+			"_HAS_EXCEPTIONS=0",
+			"_WINDOWS"
 		]
 	}
 	Property.MalterlibTargetNameType "Normal"
@@ -139,6 +142,7 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 	}
 	Target.Type "StaticLibrary"
 	Target.BaseName "BoringSSL_boringssl_gtest"
+	Target.FileExtension ".lib"
 	Target.BaseFileName "boringssl_gtest"
 	%Group "third_party"
 	{
@@ -177,10 +181,13 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 		]
 		PreprocessorDefines += [
 			"BORINGSSL_IMPLEMENTATION",
+			"NDEBUG",
 			"NOMINMAX",
+			"WIN32",
 			"WIN32_LEAN_AND_MEAN",
 			"_CRT_SECURE_NO_WARNINGS",
-			"_HAS_EXCEPTIONS=0"
+			"_HAS_EXCEPTIONS=0",
+			"_WINDOWS"
 		]
 	}
 	Compile
@@ -335,10 +342,13 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 		]
 		PreprocessorDefines += [
 			"BORINGSSL_IMPLEMENTATION",
+			"NDEBUG",
 			"NOMINMAX",
+			"WIN32",
 			"WIN32_LEAN_AND_MEAN",
 			"_CRT_SECURE_NO_WARNINGS",
-			"_HAS_EXCEPTIONS=0"
+			"_HAS_EXCEPTIONS=0",
+			"_WINDOWS"
 		]
 	}
 	Compile
@@ -363,6 +373,7 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 	}
 	Target.Type "StaticLibrary"
 	Target.BaseName "BoringSSL_crypto"
+	Target.FileExtension ".lib"
 	Target.BaseFileName "crypto"
 	%Group "crypto"
 	{
@@ -712,6 +723,10 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 		}
 		%Group "curve25519"
 		{
+			%File `@('../../../../External/boringssl'->MakeAbsolute())/crypto/curve25519/cpace.cc`
+			{
+				Compile.Type "C++"
+			}
 			%File `@('../../../../External/boringssl'->MakeAbsolute())/crypto/curve25519/curve25519.cc`
 			{
 				Compile.Type "C++"
@@ -846,6 +861,10 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 			{
 				Compile.Type "C++"
 			}
+			%File `@('../../../../External/boringssl'->MakeAbsolute())/crypto/evp/p_keccak.cc`
+			{
+				Compile.Type "C++"
+			}
 			%File `@('../../../../External/boringssl'->MakeAbsolute())/crypto/evp/p_mldsa.cc`
 			{
 				Compile.Type "C++"
@@ -855,6 +874,10 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 				Compile.Type "C++"
 			}
 			%File `@('../../../../External/boringssl'->MakeAbsolute())/crypto/evp/p_rsa.cc`
+			{
+				Compile.Type "C++"
+			}
+			%File `@('../../../../External/boringssl'->MakeAbsolute())/crypto/evp/p_slhdsa.cc`
 			{
 				Compile.Type "C++"
 			}
@@ -1519,6 +1542,7 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 	}
 	%Dependency "Lib_BoringSSL_fipsmodule"
 	{
+		Dependency.CompileAfterGenerated true
 		Dependency.Indirect true
 		Dependency.IndirectOrdered true
 	}
@@ -1533,10 +1557,13 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 		]
 		PreprocessorDefines += [
 			"BORINGSSL_IMPLEMENTATION",
+			"NDEBUG",
 			"NOMINMAX",
+			"WIN32",
 			"WIN32_LEAN_AND_MEAN",
 			"_CRT_SECURE_NO_WARNINGS",
-			"_HAS_EXCEPTIONS=0"
+			"_HAS_EXCEPTIONS=0",
+			"_WINDOWS"
 		]
 	}
 	Property.MalterlibTargetNameType "Normal"
@@ -1547,6 +1574,7 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 	}
 	Target.Type "StaticLibrary"
 	Target.BaseName "BoringSSL_ssl"
+	Target.FileExtension ".lib"
 	Target.BaseFileName "ssl"
 	%Group "ssl"
 	{
@@ -1705,6 +1733,7 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 	}
 	%Dependency "Lib_BoringSSL_crypto"
 	{
+		Dependency.CompileAfterGenerated true
 		Dependency.Indirect true
 		Dependency.IndirectOrdered true
 	}
@@ -1719,10 +1748,13 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 		]
 		PreprocessorDefines += [
 			"BORINGSSL_IMPLEMENTATION",
+			"NDEBUG",
 			"NOMINMAX",
+			"WIN32",
 			"WIN32_LEAN_AND_MEAN",
 			"_CRT_SECURE_NO_WARNINGS",
-			"_HAS_EXCEPTIONS=0"
+			"_HAS_EXCEPTIONS=0",
+			"_WINDOWS"
 		]
 	}
 	Property.MalterlibTargetNameType "Normal"
@@ -1733,6 +1765,7 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 	}
 	Target.Type "StaticLibrary"
 	Target.BaseName "BoringSSL_decrepit"
+	Target.FileExtension ".lib"
 	Target.BaseFileName "decrepit"
 	%Group "decrepit"
 	{
@@ -1852,11 +1885,13 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 	}
 	%Dependency "Lib_BoringSSL_crypto"
 	{
+		Dependency.CompileAfterGenerated true
 		Dependency.Indirect true
 		Dependency.IndirectOrdered true
 	}
 	%Dependency "Lib_BoringSSL_ssl"
 	{
+		Dependency.CompileAfterGenerated true
 		Dependency.Indirect true
 		Dependency.IndirectOrdered true
 	}
@@ -1871,10 +1906,13 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 		]
 		PreprocessorDefines += [
 			"BORINGSSL_IMPLEMENTATION",
+			"NDEBUG",
 			"NOMINMAX",
+			"WIN32",
 			"WIN32_LEAN_AND_MEAN",
 			"_CRT_SECURE_NO_WARNINGS",
-			"_HAS_EXCEPTIONS=0"
+			"_HAS_EXCEPTIONS=0",
+			"_WINDOWS"
 		]
 	}
 	Property.MalterlibTargetNameType "Normal"
@@ -1885,6 +1923,7 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 	}
 	Target.Type "StaticLibrary"
 	Target.BaseName "BoringSSL_pki"
+	Target.FileExtension ".lib"
 	Target.BaseFileName "pki"
 	%Group "pki"
 	{
@@ -2031,6 +2070,7 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 	}
 	%Dependency "Lib_BoringSSL_crypto"
 	{
+		Dependency.CompileAfterGenerated true
 		Dependency.Indirect true
 		Dependency.IndirectOrdered true
 	}
@@ -2046,10 +2086,13 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 			`@('../../../../External/boringssl'->MakeAbsolute())/include`->MakeAbsolute()
 		]
 		PreprocessorDefines += [
+			"NDEBUG",
 			"NOMINMAX",
+			"WIN32",
 			"WIN32_LEAN_AND_MEAN",
 			"_CRT_SECURE_NO_WARNINGS",
-			"_HAS_EXCEPTIONS=0"
+			"_HAS_EXCEPTIONS=0",
+			"_WINDOWS"
 		]
 	}
 	Compile
@@ -2075,6 +2118,7 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 	}
 	Target.Type "StaticLibrary"
 	Target.BaseName "BoringSSL_test_support_lib"
+	Target.FileExtension ".lib"
 	Target.BaseFileName "test_support_lib"
 	%Group "crypto"
 	{
@@ -2130,11 +2174,13 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 	}
 	%Dependency "Lib_BoringSSL_boringssl_gtest"
 	{
+		Dependency.CompileAfterGenerated true
 		Dependency.Indirect true
 		Dependency.IndirectOrdered true
 	}
 	%Dependency "Lib_BoringSSL_crypto"
 	{
+		Dependency.CompileAfterGenerated true
 		Dependency.Indirect true
 		Dependency.IndirectOrdered true
 	}
@@ -2154,22 +2200,27 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 	%Dependency "Com_BoringSSL_crypto_test"
 	{
 		Dependency.Link false
+		Dependency.Stage "Compile"
 	}
 	%Dependency "Com_BoringSSL_decrepit_test"
 	{
 		Dependency.Link false
+		Dependency.Stage "Compile"
 	}
 	%Dependency "Com_BoringSSL_pki_test"
 	{
 		Dependency.Link false
+		Dependency.Stage "Compile"
 	}
 	%Dependency "Com_BoringSSL_ssl_test"
 	{
 		Dependency.Link false
+		Dependency.Stage "Compile"
 	}
 	%Dependency "Com_BoringSSL_urandom_test"
 	{
 		Dependency.Link false
+		Dependency.Stage "Compile"
 	}
 }
 %Target "Com_BoringSSL_urandom_test"
@@ -2183,10 +2234,13 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 			`@('../../../../External/boringssl'->MakeAbsolute())/include`->MakeAbsolute()
 		]
 		PreprocessorDefines += [
+			"NDEBUG",
 			"NOMINMAX",
+			"WIN32",
 			"WIN32_LEAN_AND_MEAN",
 			"_CRT_SECURE_NO_WARNINGS",
-			"_HAS_EXCEPTIONS=0"
+			"_HAS_EXCEPTIONS=0",
+			"_WINDOWS"
 		]
 	}
 	Property.MalterlibTargetNameType "Normal"
@@ -2197,6 +2251,7 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 	}
 	Target.Type "ConsoleExecutable"
 	Target.BaseName "BoringSSL_urandom_test"
+	Target.FileExtension ".exe"
 	Target.BaseFileName "urandom_test"
 	%Group "crypto"
 	{
@@ -2206,8 +2261,17 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 		}
 	}
 	%Dependency "Lib_BoringSSL_boringssl_gtest"
+	{
+		Dependency.CompileAfterGenerated true
+	}
 	%Dependency "Lib_BoringSSL_crypto"
+	{
+		Dependency.CompileAfterGenerated true
+	}
 	%Dependency "Lib_BoringSSL_test_support_lib"
+	{
+		Dependency.CompileAfterGenerated true
+	}
 }
 %Target "Com_BoringSSL_crypto_test"
 {
@@ -2220,10 +2284,13 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 			`@('../../../../External/boringssl'->MakeAbsolute())/include`->MakeAbsolute()
 		]
 		PreprocessorDefines += [
+			"NDEBUG",
 			"NOMINMAX",
+			"WIN32",
 			"WIN32_LEAN_AND_MEAN",
 			"_CRT_SECURE_NO_WARNINGS",
-			"_HAS_EXCEPTIONS=0"
+			"_HAS_EXCEPTIONS=0",
+			"_WINDOWS"
 		]
 	}
 	Property.MalterlibTargetNameType "Normal"
@@ -2234,6 +2301,7 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 	}
 	Target.Type "ConsoleExecutable"
 	Target.BaseName "BoringSSL_crypto_test"
+	Target.FileExtension ".exe"
 	Target.BaseFileName "crypto_test"
 	%Group "crypto"
 	{
@@ -2333,6 +2401,14 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 		}
 		%Group "curve25519"
 		{
+			%File `@('../../../../External/boringssl'->MakeAbsolute())/crypto/curve25519/cpace_test.cc`
+			{
+				Compile.Type "C++"
+			}
+			%File `@('../../../../External/boringssl'->MakeAbsolute())/crypto/curve25519/curve25519_test.cc`
+			{
+				Compile.Type "C++"
+			}
 			%File `@('../../../../External/boringssl'->MakeAbsolute())/crypto/curve25519/ed25519_test.cc`
 			{
 				Compile.Type "C++"
@@ -2709,8 +2785,17 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 		}
 	}
 	%Dependency "Lib_BoringSSL_boringssl_gtest"
+	{
+		Dependency.CompileAfterGenerated true
+	}
 	%Dependency "Lib_BoringSSL_crypto"
+	{
+		Dependency.CompileAfterGenerated true
+	}
 	%Dependency "Lib_BoringSSL_test_support_lib"
+	{
+		Dependency.CompileAfterGenerated true
+	}
 }
 %Target "Com_BoringSSL_ssl_test"
 {
@@ -2723,12 +2808,16 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 			`@('../../../../External/boringssl'->MakeAbsolute())/include`->MakeAbsolute()
 		]
 		PreprocessorDefines += [
+			"NDEBUG",
 			"NOMINMAX",
+			"WIN32",
 			"WIN32_LEAN_AND_MEAN",
 			"_CRT_SECURE_NO_WARNINGS",
-			"_HAS_EXCEPTIONS=0"
+			"_HAS_EXCEPTIONS=0",
+			"_WINDOWS"
 		]
 	}
+	Target.CLanguage "C11"
 	Compile
 	{
 		!!Compile.Type "C"
@@ -2738,11 +2827,15 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 			`@('../../../../External/boringssl'->MakeAbsolute())/include`->MakeAbsolute()
 		]
 		PreprocessorDefines += [
+			"NDEBUG",
 			"NOMINMAX",
+			"WIN32",
 			"WIN32_LEAN_AND_MEAN",
 			"_CRT_SECURE_NO_WARNINGS",
-			"_HAS_EXCEPTIONS=0"
+			"_HAS_EXCEPTIONS=0",
+			"_WINDOWS"
 		]
+		CLanguage "C11"
 	}
 	Property.MalterlibTargetNameType "Normal"
 	Compile.AllowNonExisting true
@@ -2752,6 +2845,7 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 	}
 	Target.Type "ConsoleExecutable"
 	Target.BaseName "BoringSSL_ssl_test"
+	Target.FileExtension ".exe"
 	Target.BaseFileName "ssl_test"
 	%Group "crypto"
 	{
@@ -2780,9 +2874,21 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 		}
 	}
 	%Dependency "Lib_BoringSSL_boringssl_gtest"
+	{
+		Dependency.CompileAfterGenerated true
+	}
 	%Dependency "Lib_BoringSSL_crypto"
+	{
+		Dependency.CompileAfterGenerated true
+	}
 	%Dependency "Lib_BoringSSL_ssl"
+	{
+		Dependency.CompileAfterGenerated true
+	}
 	%Dependency "Lib_BoringSSL_test_support_lib"
+	{
+		Dependency.CompileAfterGenerated true
+	}
 }
 %Target "Com_BoringSSL_decrepit_test"
 {
@@ -2795,10 +2901,13 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 			`@('../../../../External/boringssl'->MakeAbsolute())/include`->MakeAbsolute()
 		]
 		PreprocessorDefines += [
+			"NDEBUG",
 			"NOMINMAX",
+			"WIN32",
 			"WIN32_LEAN_AND_MEAN",
 			"_CRT_SECURE_NO_WARNINGS",
-			"_HAS_EXCEPTIONS=0"
+			"_HAS_EXCEPTIONS=0",
+			"_WINDOWS"
 		]
 	}
 	Property.MalterlibTargetNameType "Normal"
@@ -2809,6 +2918,7 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 	}
 	Target.Type "ConsoleExecutable"
 	Target.BaseName "BoringSSL_decrepit_test"
+	Target.FileExtension ".exe"
 	Target.BaseFileName "decrepit_test"
 	%Group "crypto"
 	{
@@ -2870,10 +2980,25 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 		}
 	}
 	%Dependency "Lib_BoringSSL_boringssl_gtest"
+	{
+		Dependency.CompileAfterGenerated true
+	}
 	%Dependency "Lib_BoringSSL_crypto"
+	{
+		Dependency.CompileAfterGenerated true
+	}
 	%Dependency "Lib_BoringSSL_decrepit"
+	{
+		Dependency.CompileAfterGenerated true
+	}
 	%Dependency "Lib_BoringSSL_ssl"
+	{
+		Dependency.CompileAfterGenerated true
+	}
 	%Dependency "Lib_BoringSSL_test_support_lib"
+	{
+		Dependency.CompileAfterGenerated true
+	}
 }
 %Target "Com_BoringSSL_pki_test"
 {
@@ -2886,10 +3011,13 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 			`@('../../../../External/boringssl'->MakeAbsolute())/include`->MakeAbsolute()
 		]
 		PreprocessorDefines += [
+			"NDEBUG",
 			"NOMINMAX",
+			"WIN32",
 			"WIN32_LEAN_AND_MEAN",
 			"_CRT_SECURE_NO_WARNINGS",
-			"_HAS_EXCEPTIONS=0"
+			"_HAS_EXCEPTIONS=0",
+			"_WINDOWS"
 		]
 	}
 	Property.MalterlibTargetNameType "Normal"
@@ -2900,6 +3028,7 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 	}
 	Target.Type "ConsoleExecutable"
 	Target.BaseName "BoringSSL_pki_test"
+	Target.FileExtension ".exe"
 	Target.BaseFileName "pki_test"
 	%Group "crypto"
 	{
@@ -3048,9 +3177,21 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 		}
 	}
 	%Dependency "Lib_BoringSSL_boringssl_gtest"
+	{
+		Dependency.CompileAfterGenerated true
+	}
 	%Dependency "Lib_BoringSSL_crypto"
+	{
+		Dependency.CompileAfterGenerated true
+	}
 	%Dependency "Lib_BoringSSL_pki"
+	{
+		Dependency.CompileAfterGenerated true
+	}
 	%Dependency "Lib_BoringSSL_test_support_lib"
+	{
+		Dependency.CompileAfterGenerated true
+	}
 }
 %Target "Com_BoringSSL_test_fips"
 {
@@ -3061,10 +3202,13 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 			`@('../../../../External/boringssl'->MakeAbsolute())/include`->MakeAbsolute()
 		]
 		PreprocessorDefines += [
+			"NDEBUG",
 			"NOMINMAX",
+			"WIN32",
 			"WIN32_LEAN_AND_MEAN",
 			"_CRT_SECURE_NO_WARNINGS",
-			"_HAS_EXCEPTIONS=0"
+			"_HAS_EXCEPTIONS=0",
+			"_WINDOWS"
 		]
 	}
 	Property.MalterlibTargetNameType "Normal"
@@ -3075,6 +3219,7 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 	}
 	Target.Type "ConsoleExecutable"
 	Target.BaseName "BoringSSL_test_fips"
+	Target.FileExtension ".exe"
 	Target.BaseFileName "test_fips"
 	%Group "util"
 	{
@@ -3084,6 +3229,9 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 		}
 	}
 	%Dependency "Lib_BoringSSL_crypto"
+	{
+		Dependency.CompileAfterGenerated true
+	}
 }
 %Target "Com_BoringSSL_jitter_deltas"
 {
@@ -3094,10 +3242,13 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 			`@('../../../../External/boringssl'->MakeAbsolute())/include`->MakeAbsolute()
 		]
 		PreprocessorDefines += [
+			"NDEBUG",
 			"NOMINMAX",
+			"WIN32",
 			"WIN32_LEAN_AND_MEAN",
 			"_CRT_SECURE_NO_WARNINGS",
-			"_HAS_EXCEPTIONS=0"
+			"_HAS_EXCEPTIONS=0",
+			"_WINDOWS"
 		]
 	}
 	Property.MalterlibTargetNameType "Normal"
@@ -3108,6 +3259,7 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 	}
 	Target.Type "ConsoleExecutable"
 	Target.BaseName "BoringSSL_jitter_deltas"
+	Target.FileExtension ".exe"
 	Target.BaseFileName "jitter_deltas"
 	%Group "util"
 	{
@@ -3117,6 +3269,9 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 		}
 	}
 	%Dependency "Lib_BoringSSL_crypto"
+	{
+		Dependency.CompileAfterGenerated true
+	}
 }
 %Target "Com_BoringSSL_bssl_bench"
 {
@@ -3129,10 +3284,13 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 		]
 		PreprocessorDefines += [
 			"BENCHMARK_STATIC_DEFINE",
+			"NDEBUG",
 			"NOMINMAX",
+			"WIN32",
 			"WIN32_LEAN_AND_MEAN",
 			"_CRT_SECURE_NO_WARNINGS",
-			"_HAS_EXCEPTIONS=0"
+			"_HAS_EXCEPTIONS=0",
+			"_WINDOWS"
 		]
 	}
 	Property.MalterlibTargetNameType "Normal"
@@ -3143,6 +3301,7 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 	}
 	Target.Type "ConsoleExecutable"
 	Target.BaseName "BoringSSL_bssl_bench"
+	Target.FileExtension ".exe"
 	Target.BaseFileName "bssl_bench"
 	%Group "bench"
 	{
@@ -3236,9 +3395,21 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 		}
 	}
 	%Dependency "Lib_benchmark_benchmark"
+	{
+		Dependency.CompileAfterGenerated true
+	}
 	%Dependency "Lib_BoringSSL_crypto"
+	{
+		Dependency.CompileAfterGenerated true
+	}
 	%Dependency "Lib_BoringSSL_pki"
+	{
+		Dependency.CompileAfterGenerated true
+	}
 	%Dependency "Lib_BoringSSL_ssl"
+	{
+		Dependency.CompileAfterGenerated true
+	}
 }
 %Target "Com_BoringSSL_bssl"
 {
@@ -3249,10 +3420,13 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 			`@('../../../../External/boringssl'->MakeAbsolute())/include`->MakeAbsolute()
 		]
 		PreprocessorDefines += [
+			"NDEBUG",
 			"NOMINMAX",
+			"WIN32",
 			"WIN32_LEAN_AND_MEAN",
 			"_CRT_SECURE_NO_WARNINGS",
-			"_HAS_EXCEPTIONS=0"
+			"_HAS_EXCEPTIONS=0",
+			"_WINDOWS"
 		]
 	}
 	Property.MalterlibTargetNameType "Normal"
@@ -3263,6 +3437,7 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 	}
 	Target.Type "ConsoleExecutable"
 	Target.BaseName "BoringSSL_bssl"
+	Target.FileExtension ".exe"
 	Target.BaseFileName "bssl"
 	%Group "tool"
 	{
@@ -3332,7 +3507,13 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 		}
 	}
 	%Dependency "Lib_BoringSSL_crypto"
+	{
+		Dependency.CompileAfterGenerated true
+	}
 	%Dependency "Lib_BoringSSL_ssl"
+	{
+		Dependency.CompileAfterGenerated true
+	}
 }
 %Target "Com_BoringSSL_generate_mldsa_certs"
 {
@@ -3343,10 +3524,13 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 			`@('../../../../External/boringssl'->MakeAbsolute())/include`->MakeAbsolute()
 		]
 		PreprocessorDefines += [
+			"NDEBUG",
 			"NOMINMAX",
+			"WIN32",
 			"WIN32_LEAN_AND_MEAN",
 			"_CRT_SECURE_NO_WARNINGS",
-			"_HAS_EXCEPTIONS=0"
+			"_HAS_EXCEPTIONS=0",
+			"_WINDOWS"
 		]
 	}
 	Property.MalterlibTargetNameType "Normal"
@@ -3357,6 +3541,7 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 	}
 	Target.Type "ConsoleExecutable"
 	Target.BaseName "BoringSSL_generate_mldsa_certs"
+	Target.FileExtension ".exe"
 	Target.BaseFileName "generate_mldsa_certs"
 	%Group "pki"
 	{
@@ -3366,6 +3551,9 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 		}
 	}
 	%Dependency "Lib_BoringSSL_crypto"
+	{
+		Dependency.CompileAfterGenerated true
+	}
 }
 %Target "Tool_BoringSSL_fips_specific_tests_if_any"
 {
@@ -3401,6 +3589,44 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 				%Group "CMakeFiles"
 				{
 					%File `@('.'->MakeAbsolute())/CMakeFiles/run_unit_tests.rule`
+					{
+						Compile
+						{
+							Type "Custom"
+							Custom_CommandLine `MToolCMake -E echo "Running tests requires Go" && MToolCMake -E false`
+							AllowNonExisting true
+							Disabled false
+							Custom_WorkingDirectory `@('.'->MakeAbsolute())`->MakeAbsolute()
+							Custom_Outputs []
+							Custom_Inputs []
+						}
+					}
+				}
+			}
+		}
+	}
+}
+%Target "Tool_BoringSSL_check_prefixed_symbols"
+{
+	Property.MalterlibTargetNameType "Normal"
+	Compile.AllowNonExisting true
+	Compile.Disabled true
+	Target.Group "External/BoringSSL"
+	{
+		!!Target.Group undefined
+	}
+	Target.Type "Tool"
+	Target.BaseName "BoringSSL_check_prefixed_symbols"
+	Target.BaseFileName "check_prefixed_symbols"
+	%Group "Windows"
+	{
+		%Group "x64"
+		{
+			%Group `@(FullConfiguration)`
+			{
+				%Group "CMakeFiles"
+				{
+					%File `@('.'->MakeAbsolute())/CMakeFiles/check_prefixed_symbols.rule`
 					{
 						Compile
 						{
@@ -3469,10 +3695,13 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 			"BENCHMARK_STATIC_DEFINE",
 			"HAVE_STD_REGEX",
 			"HAVE_STEADY_CLOCK",
+			"NDEBUG",
 			"NOMINMAX",
+			"WIN32",
 			"WIN32_LEAN_AND_MEAN",
 			"_CRT_SECURE_NO_WARNINGS",
-			"_HAS_EXCEPTIONS=0"
+			"_HAS_EXCEPTIONS=0",
+			"_WINDOWS"
 		]
 	}
 	Property.MalterlibTargetNameType "Normal"
@@ -3483,6 +3712,7 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 	}
 	Target.Type "StaticLibrary"
 	Target.BaseName "benchmark_benchmark"
+	Target.FileExtension ".lib"
 	Target.BaseFileName "benchmark"
 	%Group "third_party"
 	{
@@ -3511,7 +3741,7 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 				%File `@('../../../../External/boringssl'->MakeAbsolute())/third_party/benchmark/src/benchmark.cc`
 				{
 					Compile.Type "C++"
-					Compile.PreprocessorDefines += [
+					Compile.PreprocessorDefines =+ [
 						"BENCHMARK_VERSION=\"v1.9.5\""
 					]
 				}
@@ -3680,10 +3910,13 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 			"BENCHMARK_STATIC_DEFINE",
 			"HAVE_STD_REGEX",
 			"HAVE_STEADY_CLOCK",
+			"NDEBUG",
 			"NOMINMAX",
+			"WIN32",
 			"WIN32_LEAN_AND_MEAN",
 			"_CRT_SECURE_NO_WARNINGS",
-			"_HAS_EXCEPTIONS=0"
+			"_HAS_EXCEPTIONS=0",
+			"_WINDOWS"
 		]
 	}
 	Property.MalterlibTargetNameType "Normal"
@@ -3694,6 +3927,7 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 	}
 	Target.Type "StaticLibrary"
 	Target.BaseName "benchmark_benchmark_main"
+	Target.FileExtension ".lib"
 	Target.BaseFileName "benchmark_main"
 	%Group "third_party"
 	{
@@ -3704,6 +3938,7 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 	}
 	%Dependency "Lib_benchmark_benchmark"
 	{
+		Dependency.CompileAfterGenerated true
 		Dependency.Indirect true
 		Dependency.IndirectOrdered true
 	}
@@ -3717,10 +3952,13 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 			`@('../../../../External/boringssl'->MakeAbsolute())/include`->MakeAbsolute()
 		]
 		PreprocessorDefines += [
+			"NDEBUG",
 			"NOMINMAX",
+			"WIN32",
 			"WIN32_LEAN_AND_MEAN",
 			"_CRT_SECURE_NO_WARNINGS",
-			"_HAS_EXCEPTIONS=0"
+			"_HAS_EXCEPTIONS=0",
+			"_WINDOWS"
 		]
 	}
 	Property.MalterlibTargetNameType "Normal"
@@ -3731,6 +3969,7 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 	}
 	Target.Type "ConsoleExecutable"
 	Target.BaseName "BoringSSL_bssl_shim"
+	Target.FileExtension ".exe"
 	Target.BaseFileName "bssl_shim"
 	%Group "ssl"
 	{
@@ -3771,7 +4010,13 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 		}
 	}
 	%Dependency "Lib_BoringSSL_crypto"
+	{
+		Dependency.CompileAfterGenerated true
+	}
 	%Dependency "Lib_BoringSSL_ssl"
+	{
+		Dependency.CompileAfterGenerated true
+	}
 }
 %Target "Tool_BoringSSL_handshaker"
 {

@@ -15,9 +15,11 @@ Property.CMakeOutputPath_benchmark: string = `@('../..'->MakeAbsolute())`->MakeA
 			"HAVE_STEADY_CLOCK",
 			"NOMINMAX",
 			"OPENSSL_NO_ASM",
+			"WIN32",
 			"WIN32_LEAN_AND_MEAN",
 			"_CRT_SECURE_NO_WARNINGS",
-			"_HAS_EXCEPTIONS=0"
+			"_HAS_EXCEPTIONS=0",
+			"_WINDOWS"
 		]
 	}
 	Property.MalterlibTargetNameType "Normal"
@@ -28,6 +30,7 @@ Property.CMakeOutputPath_benchmark: string = `@('../..'->MakeAbsolute())`->MakeA
 	}
 	Target.Type "StaticLibrary"
 	Target.BaseName "benchmark_benchmark"
+	Target.FileExtension ".lib"
 	Target.BaseFileName "benchmark"
 	%Group "third_party"
 	{
@@ -56,7 +59,7 @@ Property.CMakeOutputPath_benchmark: string = `@('../..'->MakeAbsolute())`->MakeA
 				%File `@('../../../../../../External/boringssl'->MakeAbsolute())/third_party/benchmark/src/benchmark.cc`
 				{
 					Compile.Type "C++"
-					Compile.PreprocessorDefines += [
+					Compile.PreprocessorDefines =+ [
 						"BENCHMARK_VERSION=\"v1.9.5\""
 					]
 				}
@@ -228,9 +231,11 @@ Property.CMakeOutputPath_benchmark: string = `@('../..'->MakeAbsolute())`->MakeA
 			"HAVE_STEADY_CLOCK",
 			"NOMINMAX",
 			"OPENSSL_NO_ASM",
+			"WIN32",
 			"WIN32_LEAN_AND_MEAN",
 			"_CRT_SECURE_NO_WARNINGS",
-			"_HAS_EXCEPTIONS=0"
+			"_HAS_EXCEPTIONS=0",
+			"_WINDOWS"
 		]
 	}
 	Property.MalterlibTargetNameType "Normal"
@@ -241,6 +246,7 @@ Property.CMakeOutputPath_benchmark: string = `@('../..'->MakeAbsolute())`->MakeA
 	}
 	Target.Type "StaticLibrary"
 	Target.BaseName "benchmark_benchmark_main"
+	Target.FileExtension ".lib"
 	Target.BaseFileName "benchmark_main"
 	%Group "third_party"
 	{
@@ -251,6 +257,7 @@ Property.CMakeOutputPath_benchmark: string = `@('../..'->MakeAbsolute())`->MakeA
 	}
 	%Dependency "Lib_benchmark_benchmark"
 	{
+		Dependency.CompileAfterGenerated true
 		Dependency.Indirect true
 		Dependency.IndirectOrdered true
 	}
