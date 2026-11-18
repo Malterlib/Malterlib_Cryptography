@@ -372,6 +372,8 @@ Import
 		, "OpenSSL_FOUND=TRUE"
 		, "DISABLE_OPENSSL_WINDOWS=TRUE"
 	]
+	// Malterlib's FindOpenSSL requires this flag to use the supplied BoringSSL headers and libraries.
+	CMake_Variables =+ "OPENSSL_PROVIDED=TRUE"
 }
 
 %Group "{Malterlib}/{Lib_Malterlib_Cryptography}"
