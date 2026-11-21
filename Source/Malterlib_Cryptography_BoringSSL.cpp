@@ -42,7 +42,8 @@ extern "C"
 			ToCopy = OldSize;
 
 		memcpy(pMem, _pPtr, ToCopy);
-		NMib::NMemory::CAllocator_NonTrackedHeap::f_Free(_pPtr, OldSize);
+		// The old block may contain key material and must be wiped before release.
+		OPENSSL_free(_pPtr);
 
 		return pMem;
 	}
@@ -79,7 +80,8 @@ extern "C"
 			ToCopy = OldSize;
 
 		memcpy(pMem, _pPtr, ToCopy);
-		NMib::NMemory::fg_Free(_pPtr, OldSize);
+		// The old block may contain key material and must be wiped before release.
+		OPENSSL_free(_pPtr);
 
 		return pMem;
 	}
