@@ -12,7 +12,7 @@ namespace NMib::NCryptography
 		return reinterpret_cast<EVP_MD_CTX * &>(_pContext);
 	}
 
-	static EVP_MD_CTX const *fg_Context(void * const &_pContext)
+	static EVP_MD_CTX const *fg_Context(DMibReturnsPart() void const *_pContext)
 	{
 		return static_cast<EVP_MD_CTX const *>(_pContext);
 	}
