@@ -59,7 +59,7 @@ namespace NMib::NCryptography::NBoringSSL
 	};
 
 	template <typename tf_FToRun>
-	decltype(auto) fg_RunProtectRegisters(tf_FToRun &&_fToRun);
+	decltype(auto) fg_RunProtectRegisters(DMibRunsGivenFunctionInPlace tf_FToRun &&_fToRun);
 }
 
 #else
@@ -67,7 +67,7 @@ namespace NMib::NCryptography::NBoringSSL
 namespace NMib::NCryptography::NBoringSSL
 {
 	template <typename tf_FToRun>
-	inline_always decltype(auto) fg_RunProtectRegisters(tf_FToRun &&_fToRun);
+	inline_always decltype(auto) fg_RunProtectRegisters(DMibRunsGivenFunctionInPlace tf_FToRun &&_fToRun);
 }
 
 #endif
