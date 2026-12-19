@@ -34,13 +34,14 @@ namespace NMib::NCryptography
 
 			auto Cleanup = g_OnScopeExit / [&]
 				{
-					pValue->length = 0;
-					pValue->data = nullptr;
 					ASN1_UTF8STRING_free(pValue);
 				}
 			;
-			pValue->length = _Extension.m_Value.f_GetLen();
-			pValue->data = (unsigned char *)_Extension.m_Value.f_GetStr(); // Only read: the extension copies the value and the cleanup detaches it before freeing
+
+			ERR_clear_error();
+			if (!ASN1_STRING_set(pValue, _Extension.m_Value.f_GetStr(), _Extension.m_Value.f_GetLen()))
+				DMibErrorCryptography(fg_GetExceptionStr("Failed to set ASN1 value"));
+
 			ERR_clear_error();
 			pExtension = X509_EXTENSION_create_by_NID(&pExtension, _nID, Critical, pValue);
 			if (!pExtension)
