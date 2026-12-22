@@ -195,7 +195,6 @@ Import "../Core/Lib_Malterlib.MTarget"
 		&
 		{
 			PlatformFamily "Windows"
-			HostPlatformFamily "Windows"
 			Architecture "arm64"
 		}
 	}

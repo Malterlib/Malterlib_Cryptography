@@ -16,8 +16,8 @@ AMD64_CODE SEGMENT READ EXECUTE ALIGN(16)
 ;-----------------------------------------------------
 
 CXMMWord STRUCT 
-	m_Low DQ <>
-	m_High DQ <>
+	m_Low DQ ?
+	m_High DQ ?
 CXMMWord ENDS
 
 CRegisterState STRUCT 
@@ -32,15 +32,15 @@ CRegisterState STRUCT
 	m_XMM14 CXMMWord <>
 	m_XMM15 CXMMWord <>
 
-	m_RDI DQ <>
-	m_RSI DQ <>
-	m_RBX DQ <>
-	m_RBP DQ <>
+	m_RDI DQ ?
+	m_RSI DQ ?
+	m_RBX DQ ?
+	m_RBP DQ ?
 
-	m_R12 DQ <>
-	m_R13 DQ <>
-	m_R14 DQ <>
-	m_R15 DQ <>
+	m_R12 DQ ?
+	m_R13 DQ ?
+	m_R14 DQ ?
+	m_R15 DQ ?
 CRegisterState ENDS
 
 fg_Malterlib_Network_SSL_SaveRegisters_X86_64 PROC
