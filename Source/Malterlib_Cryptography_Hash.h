@@ -42,7 +42,7 @@ namespace NMib::NCryptography
 		constexpr COrdering_Strong operator <=> (t_CHash const &_Src) const noexcept;
 
 		constexpr uint8 *f_GetData();
-		constexpr uint8 const *f_GetData() const;
+		DMibReturnsPart() constexpr uint8 const *f_GetData() const;
 
 		template <typename tf_CIntType>
 		constexpr tf_CIntType f_FoldToInt() const;
