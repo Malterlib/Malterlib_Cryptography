@@ -922,6 +922,107 @@ void CSignFiles_Tests::f_DoTests()
 			)
 		;
 
+		auto Content = CFile::fs_ReadFile(TestFilePath);
+		CDetachedSignature const Detached
+			{
+				.m_Signature = Signature
+				, .m_Certificate = Certificate
+				, .m_TimestampToken = TimestampToken
+				, .m_PostQuantumSignature = PostQuantumJson["Signature"].f_Binary()
+				, .m_PostQuantumCertificate = PostQuantumJson["Certificate"].f_Binary()
+			}
+		;
+		CVerifyOptions const VerifyOptions{.m_PostQuantumTrustedCACertificates = {PostQuantum.m_Root}, .m_AllowedKeyTypes = {CPublicKeySettings_EC_Secp521r1{}}};
+		auto fVerify = [&](CByteVector const &_Content, CDetachedSignature const &_Signature, CVerifyOptions const &_Options) -> CStr
+			{
+				try
+				{
+					NException::CDisableExceptionTraceScope DisableTrace;
+					fg_VerifyDetachedSignature(_Content, _Signature, {Certificate}, _Options);
+				}
+				catch (NException::CException const &_Exception)
+				{
+					return _Exception.f_GetErrorStr();
+				}
+
+				return {};
+			}
+		;
+		DMibExpect(fVerify(Content, Detached, VerifyOptions), ==, "");
+
+		{
+			DMibTestPath("Changed Content");
+			auto Changed = Content;
+			Changed[0] ^= 1;
+			DMibExpect(fVerify(Changed, Detached, VerifyOptions), ==, "Detached signature verification failed");
+		}
+		umint iMember = 0;
+		for
+		(
+			auto pMember :
+			{
+				&CDetachedSignature::m_Signature
+				, &CDetachedSignature::m_Certificate
+				, &CDetachedSignature::m_TimestampToken
+				, &CDetachedSignature::m_PostQuantumSignature
+				, &CDetachedSignature::m_PostQuantumCertificate
+			}
+		)
+		{
+			DMibTestPath("Member {}"_f << iMember++);
+			auto Changed = Detached;
+			(Changed.*pMember)[(Changed.*pMember).f_GetLen() / 2] ^= 1;
+			DMibExpect(fVerify(Content, Changed, VerifyOptions), !=, "");
+
+			auto Missing = Detached;
+			(Missing.*pMember).f_Clear();
+			DMibExpect(fVerify(Content, Missing, VerifyOptions), !=, "");
+		}
+		{
+			DMibTestPath("Post-Quantum Policy");
+			auto Classical = Detached;
+			Classical.m_PostQuantumSignature.f_Clear();
+			Classical.m_PostQuantumCertificate.f_Clear();
+			DMibExpect(fVerify(Content, Classical, VerifyOptions), ==, "The required post-quantum signature is missing");
+
+			auto Optional = VerifyOptions;
+			Optional.m_Flags = EVerifyFlag::mc_RequireTimestamp;
+			DMibExpect(fVerify(Content, Classical, Optional), ==, "");
+
+			auto Invalid = Detached;
+			Invalid.m_PostQuantumSignature[0] ^= 1;
+			DMibExpect(fVerify(Content, Invalid, Optional), ==, "Post-quantum signature verification failed");
+
+			auto NoRoots = VerifyOptions;
+			NoRoots.m_PostQuantumTrustedCACertificates.f_Clear();
+			DMibExpect(fVerify(Content, Detached, NoRoots), ==, "Post-quantum verification requires a trusted SLH-DSA-SHAKE-256f root");
+
+			auto OtherRoot = VerifyOptions;
+			OtherRoot.m_PostQuantumTrustedCACertificates = {fs_CreatePostQuantumChain().m_Root};
+			DMibExpect(fVerify(Content, Detached, OtherRoot), !=, "");
+		}
+		{
+			DMibTestPath("Other Key Type");
+			auto OtherKeyType = VerifyOptions;
+			OtherKeyType.m_AllowedKeyTypes = {CPublicKeySettings_EC_Secp384r1{}};
+			DMibExpect(fVerify(Content, Detached, OtherKeyType).f_Find("Cannot confirm the signing key is allowed"), >=, 0);
+		}
+		{
+			DMibTestPath("Manifest Signature");
+			CStr ManifestMessage = Message.f_Replace("Detached", "Manifest");
+			DMibAssert(ManifestMessage, !=, Message);
+
+			auto Manifest = Detached;
+			Manifest.m_PostQuantumSignature = CPublicCrypto::fs_SignMessage
+				(
+					CSecureByteVector((uint8 const *)ManifestMessage.f_GetStr(), ManifestMessage.f_GetLen())
+					, CPublicCrypto::fs_ConvertToDer_PrivateKey(PostQuantum.m_Signer.m_PrivateKey)
+				)
+				.f_ToInsecure()
+			;
+			DMibExpect(fVerify(Content, Manifest, VerifyOptions), ==, "Post-quantum signature verification failed");
+		}
+
 		co_return {};
 	};
 

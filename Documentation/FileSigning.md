@@ -68,6 +68,12 @@ when no token is present. Both operations use the system trust store for timesta
 classical signature covers the file bytes alone. The result contains `DigestAlgorithm`, `Certificate`,
 `Signature`, `TimestampToken` and, when enabled, `PostQuantum`. Use `fg_VerifyFiles` only for manifests.
 
+Pass the file bytes and a `CDetachedSignature` to `fg_VerifyDetachedSignature` with the trusted
+classical roots and `CVerifyOptions`. It throws on failure. The certificate and post-quantum
+checks follow the same options as `fg_VerifyFiles`. Supply the post-quantum certificate in
+`CDetachedSignature` itself. The verifier ignores `m_PostQuantumCertificates` and requires a
+timestamp over the SHA-512 digest of the classical signature even with `mc_RequireTimestamp` clear.
+
 In either format, ML-DSA-87 signs a versioned message containing the format and SHA-512 digests of
 the classical signed content, certificate, signature and timestamp token. The message uses `none`
 in place of the token digest when there is no timestamp.

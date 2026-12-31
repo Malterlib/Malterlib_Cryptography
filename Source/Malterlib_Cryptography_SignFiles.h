@@ -64,6 +64,25 @@ namespace NMib::NCryptography
 		NContainer::TCVector<CPublicKeySetting> m_AllowedKeyTypes = {};                        // Applies to the entire classical chain. Empty disables this filter.
 	};
 
+	// Raw file contents for ESignatureFormat::mc_Detached.
+	struct CDetachedSignature
+	{
+		NContainer::CByteVector m_Signature;              // .sig
+		NContainer::CByteVector m_Certificate;            // .crt
+		NContainer::CByteVector m_TimestampToken;         // .tst
+		NContainer::CByteVector m_PostQuantumSignature;   // .pq.sig
+		NContainer::CByteVector m_PostQuantumCertificate; // .pq.crt
+	};
+
+	void fg_VerifyDetachedSignature
+		(
+			NContainer::CByteVector const &_Content
+			, CDetachedSignature const &_Signature
+			, NContainer::TCVector<NContainer::CByteVector> const &_TrustedCACertificates
+			, CVerifyOptions const &_VerifyOptions
+		)
+	;
+
 	NContainer::CByteVector fg_ExtractPostQuantumCertificate(NEncoding::CEJsonSorted &o_SignatureJson);
 
 	auto fg_VerifyFiles

@@ -834,6 +834,48 @@ namespace NMib::NCryptography
 			return fg_ConvertPublicKeyToDER(pPublicKey).f_ToInsecure();
 		}
 
+		auto fg_VerifyClassicalCertificate
+			(
+				NContainer::CByteVector const &_Certificate
+				, NContainer::TCVector<NContainer::CByteVector> const &_TrustedCACertificates
+				, CVerifyOptions const &_VerifyOptions
+				, NTime::CTime const &_Time
+			)
+			-> NContainer::CByteVector
+		{
+			return fg_VerifyCertificateAndExtractPublicKey
+				(
+					_Certificate
+					, _TrustedCACertificates
+					, _Time
+					,
+					{
+						.m_SigningCertificate = _VerifyOptions.m_AllowedKeyTypes
+						, .m_Issuers = _VerifyOptions.m_AllowedKeyTypes
+						, .m_bRequireKeyUsage = fg_IsSet(_VerifyOptions.m_Flags, EVerifyFlag::mc_RequireKeyUsage)
+					}
+				)
+			;
+		}
+
+		NContainer::CByteVector fg_VerifyPostQuantumCertificate(NContainer::CByteVector const &_Certificate, CVerifyOptions const &_VerifyOptions, NTime::CTime const &_Time)
+		{
+			return fg_VerifyCertificateAndExtractPublicKey
+				(
+					_Certificate
+					, _VerifyOptions.m_PostQuantumTrustedCACertificates
+					, _Time
+					,
+					{
+						.m_SigningCertificate = {CPublicKeySettings_MlDsa_87{}}
+						, .m_Issuers = {CPublicKeySettings_SlhDsa_Shake_256f{}}
+						, .m_bIssuedByRoot = true
+						, .m_bRequireKeyUsage = true
+					}
+				)
+			;
+		}
+
 		struct CVerifyParams
 		{
 			NStr::CStr m_RootPath;
@@ -1058,6 +1100,57 @@ namespace NMib::NCryptography
 		}
 	}
 
+	// Throws if verification fails. Bootstrap requires a timestamp over the SHA-512 digest of the classical signature,
+	// even when mc_RequireTimestamp is clear. Supply the post-quantum certificate in _Signature.
+	// Detached verification ignores m_PostQuantumCertificates.
+	void fg_VerifyDetachedSignature
+		(
+			NContainer::CByteVector const &_Content
+			, CDetachedSignature const &_Signature
+			, NContainer::TCVector<NContainer::CByteVector> const &_TrustedCACertificates
+			, CVerifyOptions const &_VerifyOptions
+		)
+	{
+		if (_Signature.m_TimestampToken.f_IsEmpty())
+			DMibErrorCryptography("The detached signature has no timestamp");
+
+		if (fg_ParseTimestampToken(_Signature.m_TimestampToken).m_MessageImprintAlgorithm != EDigestType_SHA512)
+			DMibErrorCryptography("The timestamp must cover the SHA-512 digest of the classical signature");
+
+		auto SignTime = fg_VerifySignatureTimestamp(_Signature.m_TimestampToken, _Signature.m_Signature, _VerifyOptions.m_TimestampTrustedCACertificates);
+
+		auto PublicKey = fg_VerifyClassicalCertificate(_Signature.m_Certificate, _TrustedCACertificates, _VerifyOptions, SignTime);
+		if (!CPublicCrypto::fs_VerifySignature(_Content.f_ToSecure(), PublicKey.f_ToSecure(), _Signature.m_Signature.f_ToSecure(), EDigestType_SHA512))
+			DMibErrorCryptography("Detached signature verification failed");
+
+		bool bHasPostQuantum = !_Signature.m_PostQuantumSignature.f_IsEmpty() || !_Signature.m_PostQuantumCertificate.f_IsEmpty();
+		bool bHasRoots = !_VerifyOptions.m_PostQuantumTrustedCACertificates.f_IsEmpty();
+		if (fg_IsSet(_VerifyOptions.m_Flags, EVerifyFlag::mc_RequirePostQuantum))
+		{
+			if (!bHasRoots)
+				DMibErrorCryptography("Post-quantum verification requires a trusted SLH-DSA-SHAKE-256f root");
+
+			if (!bHasPostQuantum)
+				DMibErrorCryptography("The required post-quantum signature is missing");
+		}
+
+		if (!bHasPostQuantum || !bHasRoots)
+			return;
+
+		auto PostQuantumPublicKey = fg_VerifyPostQuantumCertificate(_Signature.m_PostQuantumCertificate, _VerifyOptions, SignTime);
+		auto Message = fg_GetPostQuantumMessage
+			(
+				ESignatureFormat::mc_Detached
+				, CHash_SHA512::fs_DigestFromData(_Content)
+				, _Signature.m_Certificate
+				, _Signature.m_Signature
+				, _Signature.m_TimestampToken
+			)
+		;
+		if (!CPublicCrypto::fs_VerifySignature(Message, PostQuantumPublicKey.f_ToSecure(), _Signature.m_PostQuantumSignature.f_ToSecure()))
+			DMibErrorCryptography("Post-quantum signature verification failed");
+	}
+
 	// Returns the embedded certificate and replaces PostQuantum.Certificate with its binary SHA-512 digest in CertificateDigest.
 	// Supply the returned bytes in CVerifyOptions::m_PostQuantumCertificates to verify signatures that share this certificate.
 	NContainer::CByteVector fg_ExtractPostQuantumCertificate(NEncoding::CEJsonSorted &o_SignatureJson)
@@ -1162,19 +1255,7 @@ namespace NMib::NCryptography
 				NContainer::CByteVector PublicKey;
 				{
 					auto CaptureScope = co_await (NConcurrency::g_CaptureExceptions % "Could not verify the signing certificate");
-					PublicKey = fg_VerifyCertificateAndExtractPublicKey
-						(
-							pCertificate->f_Binary()
-							, TrustedCACertificates
-							, SignTime
-							,
-							{
-								.m_SigningCertificate = VerifyOptions.m_AllowedKeyTypes
-								, .m_Issuers = VerifyOptions.m_AllowedKeyTypes
-								, .m_bRequireKeyUsage = fg_IsSet(VerifyOptions.m_Flags, EVerifyFlag::mc_RequireKeyUsage)
-							}
-						)
-					;
+					PublicKey = fg_VerifyClassicalCertificate(pCertificate->f_Binary(), TrustedCACertificates, VerifyOptions, SignTime);
 				}
 
 				NContainer::CByteVector PostQuantumPublicKey;
@@ -1191,20 +1272,7 @@ namespace NMib::NCryptography
 						DMibError("PostQuantum.Signature must contain binary data");
 					PostQuantumSignature = pPostQuantumSignature->f_Binary();
 
-					PostQuantumPublicKey = fg_VerifyCertificateAndExtractPublicKey
-						(
-							fg_FindPostQuantumCertificate(*pPostQuantum, VerifyOptions.m_PostQuantumCertificates)
-							, VerifyOptions.m_PostQuantumTrustedCACertificates
-							, SignTime
-							,
-							{
-								.m_SigningCertificate = {CPublicKeySettings_MlDsa_87{}}
-								, .m_Issuers = {CPublicKeySettings_SlhDsa_Shake_256f{}}
-								, .m_bIssuedByRoot = true
-								, .m_bRequireKeyUsage = true
-							}
-						)
-					;
+					PostQuantumPublicKey = fg_VerifyPostQuantumCertificate(fg_FindPostQuantumCertificate(*pPostQuantum, VerifyOptions.m_PostQuantumCertificates), VerifyOptions, SignTime);
 				}
 
 				EDigestType DigestType = fg_DigestTypeFromStr(pDigestAlgorithm->f_String());
