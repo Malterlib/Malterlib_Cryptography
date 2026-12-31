@@ -430,6 +430,26 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 			{
 				Compile.Type "Assembler"
 			}
+			%File `@('../../../../External/boringssl'->MakeAbsolute())/gen/bcm/p384-armv8-asm-apple.S`
+			{
+				Compile.Type "Assembler"
+			}
+			%File `@('../../../../External/boringssl'->MakeAbsolute())/gen/bcm/p384-armv8-asm-linux.S`
+			{
+				Compile.Type "Assembler"
+			}
+			%File `@('../../../../External/boringssl'->MakeAbsolute())/gen/bcm/p384-armv8-asm-win.S`
+			{
+				Compile.Type "Assembler"
+			}
+			%File `@('../../../../External/boringssl'->MakeAbsolute())/gen/bcm/p384-x86_64-asm-apple.S`
+			{
+				Compile.Type "Assembler"
+			}
+			%File `@('../../../../External/boringssl'->MakeAbsolute())/gen/bcm/p384-x86_64-asm-linux.S`
+			{
+				Compile.Type "Assembler"
+			}
 			%File `@('../../../../External/boringssl'->MakeAbsolute())/gen/bcm/rdrand-x86_64-apple.S`
 			{
 				Compile.Type "Assembler"
@@ -1045,6 +1065,10 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 			{
 				Compile.Type "C++"
 			}
+			%File `@('../../../../External/boringssl'->MakeAbsolute())/crypto/digest/p_keccak.cc`
+			{
+				Compile.Type "C++"
+			}
 		}
 		%Group "dsa"
 		{
@@ -1142,10 +1166,6 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 			{
 				Compile.Type "C++"
 			}
-			%File `@('../../../../External/boringssl'->MakeAbsolute())/crypto/evp/p_keccak.cc`
-			{
-				Compile.Type "C++"
-			}
 			%File `@('../../../../External/boringssl'->MakeAbsolute())/crypto/evp/p_mldsa.cc`
 			{
 				Compile.Type "C++"
@@ -1207,20 +1227,6 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 			%File `@('../../../../External/boringssl'->MakeAbsolute())/crypto/hpke/hpke.cc`
 			{
 				Compile.Type "C++"
-			}
-		}
-		%Group "hrss"
-		{
-			%File `@('../../../../External/boringssl'->MakeAbsolute())/crypto/hrss/hrss.cc`
-			{
-				Compile.Type "C++"
-			}
-			%Group "asm"
-			{
-				%File `@('../../../../External/boringssl'->MakeAbsolute())/crypto/hrss/asm/poly_rq_mul.S`
-				{
-					Compile.Type "Assembler"
-				}
 			}
 		}
 		%Group "lhash"
@@ -2299,6 +2305,10 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 		{
 			Compile.Type "C++"
 		}
+		%File `@('../../../../External/boringssl'->MakeAbsolute())/pki/encode_certificate.cc`
+		{
+			Compile.Type "C++"
+		}
 		%File `@('../../../../External/boringssl'->MakeAbsolute())/pki/encode_values.cc`
 		{
 			Compile.Type "C++"
@@ -2867,6 +2877,10 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 				{
 					Compile.Type "C++"
 				}
+				%File `@('../../../../External/boringssl'->MakeAbsolute())/crypto/fipsmodule/ec/p384-nistz_test.cc`
+				{
+					Compile.Type "C++"
+				}
 			}
 			%Group "ecdsa"
 			{
@@ -2928,13 +2942,6 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 		%Group "hpke"
 		{
 			%File `@('../../../../External/boringssl'->MakeAbsolute())/crypto/hpke/hpke_test.cc`
-			{
-				Compile.Type "C++"
-			}
-		}
-		%Group "hrss"
-		{
-			%File `@('../../../../External/boringssl'->MakeAbsolute())/crypto/hrss/hrss_test.cc`
 			{
 				Compile.Type "C++"
 			}
@@ -3254,6 +3261,13 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 	}
 	%Group "decrepit"
 	{
+		%Group "bio"
+		{
+			%File `@('../../../../External/boringssl'->MakeAbsolute())/decrepit/bio/base64_bio_test.cc`
+			{
+				Compile.Type "C++"
+			}
+		}
 		%Group "blowfish"
 		{
 			%File `@('../../../../External/boringssl'->MakeAbsolute())/decrepit/blowfish/blowfish_test.cc`
@@ -3371,6 +3385,10 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 			Compile.Type "C++"
 		}
 		%File `@('../../../../External/boringssl'->MakeAbsolute())/pki/crl_unittest.cc`
+		{
+			Compile.Type "C++"
+		}
+		%File `@('../../../../External/boringssl'->MakeAbsolute())/pki/encode_certificate_unittest.cc`
 		{
 			Compile.Type "C++"
 		}
@@ -3638,10 +3656,6 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 		{
 			Compile.Type "C++"
 		}
-		%File `@('../../../../External/boringssl'->MakeAbsolute())/bench/hrss.cc`
-		{
-			Compile.Type "C++"
-		}
 		%File `@('../../../../External/boringssl'->MakeAbsolute())/bench/main.cc`
 		{
 			Compile.Type "C++"
@@ -3844,6 +3858,40 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 		Dependency.CompileAfterGenerated true
 	}
 }
+%Target "Com_BoringSSL_generate_mtc_ca_intermediate_certs"
+{
+	Compile
+	{
+		!!Compile.Type "C++"
+		SearchPath += [
+			`@('../../../../External/boringssl'->MakeAbsolute())/include`->MakeAbsolute()
+		]
+		PreprocessorDefines += [
+			"BORINGSSL_DISPATCH_TEST"
+		]
+	}
+	Property.MalterlibTargetNameType "Normal"
+	Compile.AllowNonExisting true
+	Target.Group "External/BoringSSL"
+	{
+		!!Target.Group undefined
+	}
+	Target.Type "ConsoleExecutable"
+	Target.BaseName "BoringSSL_generate_mtc_ca_intermediate_certs"
+	Target.FileExtension ""
+	Target.BaseFileName "generate_mtc_ca_intermediate_certs"
+	%Group "pki"
+	{
+		%File `@('../../../../External/boringssl'->MakeAbsolute())/pki/testdata/verify_unittest/generate_mtc_ca_intermediate_certs.cc`
+		{
+			Compile.Type "C++"
+		}
+	}
+	%Dependency "Lib_BoringSSL_crypto"
+	{
+		Dependency.CompileAfterGenerated true
+	}
+}
 %Target "Tool_BoringSSL_fips_specific_tests_if_any"
 {
 	Property.MalterlibTargetNameType "Normal"
@@ -3882,7 +3930,7 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 						Compile
 						{
 							Type "Custom"
-							Custom_CommandLine `MToolCMake -E echo && MToolCMake -E echo Checking\\ pregenerated\\ files && go run ./util/pregenerate -check && MToolCMake -E echo && MToolCMake -E echo Running\\ Go\\ tests && go test ./ssl/test/runner/hpke ./util/ar ./util/fipstools/acvp/acvptool/testmodulewrapper ./util/fipstools/delocate ./util/fipstools/inject_hash && MToolCMake -E echo && MToolCMake -E echo Running\\ unit\\ tests && go run util/all_tests.go -build-dir @(`@('.'->MakeAbsolute())`->MakeAbsolute()->EscapeHost())`
+							Custom_CommandLine `MToolCMake -E echo && MToolCMake -E echo Checking\\ pregenerated\\ files && go run ./util/pregenerate -check && MToolCMake -E echo && MToolCMake -E echo Running\\ Go\\ tests && go test ./util/ar ./util/fipstools/acvp/acvptool/testmodulewrapper ./util/fipstools/delocate ./util/fipstools/inject_hash && MToolCMake -E echo && MToolCMake -E echo Running\\ unit\\ tests && go run util/all_tests.go -build-dir @(`@('.'->MakeAbsolute())`->MakeAbsolute()->EscapeHost())`
 							AllowNonExisting true
 							Disabled false
 							Custom_WorkingDirectory `@('../../../../External/boringssl'->MakeAbsolute())`->MakeAbsolute()

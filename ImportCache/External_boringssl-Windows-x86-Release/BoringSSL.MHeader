@@ -277,6 +277,10 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 			{
 				Compile.Type "AssemblerNasm"
 			}
+			%File `@('../../../../External/boringssl'->MakeAbsolute())/gen/bcm/p384-x86_64-asm-win.asm`
+			{
+				Compile.Type "AssemblerNasm"
+			}
 			%File `@('../../../../External/boringssl'->MakeAbsolute())/gen/bcm/rdrand-x86_64-win.asm`
 			{
 				Compile.Type "AssemblerNasm"
@@ -764,6 +768,10 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 			{
 				Compile.Type "C++"
 			}
+			%File `@('../../../../External/boringssl'->MakeAbsolute())/crypto/digest/p_keccak.cc`
+			{
+				Compile.Type "C++"
+			}
 		}
 		%Group "dsa"
 		{
@@ -861,10 +869,6 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 			{
 				Compile.Type "C++"
 			}
-			%File `@('../../../../External/boringssl'->MakeAbsolute())/crypto/evp/p_keccak.cc`
-			{
-				Compile.Type "C++"
-			}
 			%File `@('../../../../External/boringssl'->MakeAbsolute())/crypto/evp/p_mldsa.cc`
 			{
 				Compile.Type "C++"
@@ -924,13 +928,6 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 		%Group "hpke"
 		{
 			%File `@('../../../../External/boringssl'->MakeAbsolute())/crypto/hpke/hpke.cc`
-			{
-				Compile.Type "C++"
-			}
-		}
-		%Group "hrss"
-		{
-			%File `@('../../../../External/boringssl'->MakeAbsolute())/crypto/hrss/hrss.cc`
 			{
 				Compile.Type "C++"
 			}
@@ -1959,6 +1956,10 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 		{
 			Compile.Type "C++"
 		}
+		%File `@('../../../../External/boringssl'->MakeAbsolute())/pki/encode_certificate.cc`
+		{
+			Compile.Type "C++"
+		}
 		%File `@('../../../../External/boringssl'->MakeAbsolute())/pki/encode_values.cc`
 		{
 			Compile.Type "C++"
@@ -2524,6 +2525,10 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 				{
 					Compile.Type "C++"
 				}
+				%File `@('../../../../External/boringssl'->MakeAbsolute())/crypto/fipsmodule/ec/p384-nistz_test.cc`
+				{
+					Compile.Type "C++"
+				}
 			}
 			%Group "ecdsa"
 			{
@@ -2585,13 +2590,6 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 		%Group "hpke"
 		{
 			%File `@('../../../../External/boringssl'->MakeAbsolute())/crypto/hpke/hpke_test.cc`
-			{
-				Compile.Type "C++"
-			}
-		}
-		%Group "hrss"
-		{
-			%File `@('../../../../External/boringssl'->MakeAbsolute())/crypto/hrss/hrss_test.cc`
 			{
 				Compile.Type "C++"
 			}
@@ -2929,6 +2927,13 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 	}
 	%Group "decrepit"
 	{
+		%Group "bio"
+		{
+			%File `@('../../../../External/boringssl'->MakeAbsolute())/decrepit/bio/base64_bio_test.cc`
+			{
+				Compile.Type "C++"
+			}
+		}
 		%Group "blowfish"
 		{
 			%File `@('../../../../External/boringssl'->MakeAbsolute())/decrepit/blowfish/blowfish_test.cc`
@@ -3052,6 +3057,10 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 			Compile.Type "C++"
 		}
 		%File `@('../../../../External/boringssl'->MakeAbsolute())/pki/crl_unittest.cc`
+		{
+			Compile.Type "C++"
+		}
+		%File `@('../../../../External/boringssl'->MakeAbsolute())/pki/encode_certificate_unittest.cc`
 		{
 			Compile.Type "C++"
 		}
@@ -3337,10 +3346,6 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 		{
 			Compile.Type "C++"
 		}
-		%File `@('../../../../External/boringssl'->MakeAbsolute())/bench/hrss.cc`
-		{
-			Compile.Type "C++"
-		}
 		%File `@('../../../../External/boringssl'->MakeAbsolute())/bench/main.cc`
 		{
 			Compile.Type "C++"
@@ -3546,6 +3551,46 @@ Property.CMakeOutputPath_BoringSSL: string = `@('.'->MakeAbsolute())`->MakeAbsol
 	%Group "pki"
 	{
 		%File `@('../../../../External/boringssl'->MakeAbsolute())/pki/testdata/verify_unittest/generate_mldsa_certs.cc`
+		{
+			Compile.Type "C++"
+		}
+	}
+	%Dependency "Lib_BoringSSL_crypto"
+	{
+		Dependency.CompileAfterGenerated true
+	}
+}
+%Target "Com_BoringSSL_generate_mtc_ca_intermediate_certs"
+{
+	Compile
+	{
+		!!Compile.Type "C++"
+		SearchPath += [
+			`@('../../../../External/boringssl'->MakeAbsolute())/include`->MakeAbsolute()
+		]
+		PreprocessorDefines += [
+			"NDEBUG",
+			"NOMINMAX",
+			"WIN32",
+			"WIN32_LEAN_AND_MEAN",
+			"_CRT_SECURE_NO_WARNINGS",
+			"_HAS_EXCEPTIONS=0",
+			"_WINDOWS"
+		]
+	}
+	Property.MalterlibTargetNameType "Normal"
+	Compile.AllowNonExisting true
+	Target.Group "External/BoringSSL"
+	{
+		!!Target.Group undefined
+	}
+	Target.Type "ConsoleExecutable"
+	Target.BaseName "BoringSSL_generate_mtc_ca_intermediate_certs"
+	Target.FileExtension ".exe"
+	Target.BaseFileName "generate_mtc_ca_intermediate_certs"
+	%Group "pki"
+	{
+		%File `@('../../../../External/boringssl'->MakeAbsolute())/pki/testdata/verify_unittest/generate_mtc_ca_intermediate_certs.cc`
 		{
 			Compile.Type "C++"
 		}
