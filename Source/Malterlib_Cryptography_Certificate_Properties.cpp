@@ -653,6 +653,35 @@ namespace NMib::NCryptography
 		;
 	}
 
+	CPublicKeySetting CCertificate::fs_GetCertificateKeySetting(NContainer::CByteVector const &_CertificateData)
+	{
+		return fg_RunProtectRegisters
+			(
+				[&]() -> CPublicKeySetting
+				{
+					X509 *pCertificate = fg_LoadCertificate(_CertificateData);
+					auto Cleanup0 = g_OnScopeExit / [&]
+						{
+							X509_free(pCertificate);
+						}
+					;
+
+					ERR_clear_error();
+					EVP_PKEY *pKey = X509_get_pubkey(pCertificate);
+					if (!pKey)
+						DMibErrorCryptography(fg_GetExceptionStr("Failed to read certificate public key"));
+					auto Cleanup1 = g_OnScopeExit / [&]
+						{
+							EVP_PKEY_free(pKey);
+						}
+					;
+
+					return fg_GetKeySetting(pKey);
+				}
+			)
+		;
+	}
+
 	// An explicit CA is a trust anchor even if not self-signed. System-store anchor policy is platform dependent.
 	// Input and verified output chains are leaf-first; a non-null o_pVerifiedChain receives the built path on success.
 	auto CCertificate::fs_VerifyCertificateChain

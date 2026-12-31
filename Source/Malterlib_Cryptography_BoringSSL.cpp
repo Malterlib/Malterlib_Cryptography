@@ -305,6 +305,38 @@ namespace NMib::NCryptography::NBoringSSL
 		return EVP_sha384();
 	}
 
+	CPublicKeySetting fg_GetKeySetting(EVP_PKEY const *_pKey)
+	{
+		auto KeyType = EVP_PKEY_id(_pKey);
+
+		switch (KeyType)
+		{
+		case EVP_PKEY_RSA: return CPublicKeySettings_RSA{uint32(EVP_PKEY_bits(_pKey))};
+		case EVP_PKEY_X25519: return CPublicKeySettings_EC_X25519{};
+		case EVP_PKEY_ML_DSA_44: return CPublicKeySettings_MlDsa_44{};
+		case EVP_PKEY_ML_DSA_65: return CPublicKeySettings_MlDsa_65{};
+		case EVP_PKEY_ML_DSA_87: return CPublicKeySettings_MlDsa_87{};
+		case EVP_PKEY_SLH_DSA_SHA2_128S: return CPublicKeySettings_SlhDsa_Sha2_128s{};
+		case EVP_PKEY_SLH_DSA_SHA2_128S_WITH_SHA256: return CPublicKeySettings_SlhDsa_Sha2_128s_WithSha256{};
+		case EVP_PKEY_SLH_DSA_SHAKE_256F: return CPublicKeySettings_SlhDsa_Shake_256f{};
+		case EVP_PKEY_EC:
+			{
+				if (EC_KEY *pECKey = EVP_PKEY_get0_EC_KEY(_pKey))
+				{
+					switch (EC_GROUP_get_curve_name(EC_KEY_get0_group(pECKey)))
+					{
+					case NID_secp521r1: return CPublicKeySettings_EC_Secp521r1{};
+					case NID_secp384r1: return CPublicKeySettings_EC_Secp384r1{};
+					case NID_X9_62_prime256v1: return CPublicKeySettings_EC_Secp256r1{};
+					}
+				}
+			}
+			break;
+		default: break;
+		}
+		DMibErrorCryptography("Unsupported key type");
+	}
+
 	EVP_PKEY *fg_LoadPrivateKeyFromDER(NContainer::CSecureByteVector const &_Data)
 	{
 		ERR_clear_error();

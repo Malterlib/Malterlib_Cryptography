@@ -58,6 +58,7 @@ namespace NMib::NCryptography::NBoringSSL
 	EVP_PKEY *fg_LoadPrivateKeyFromDER(NContainer::CSecureByteVector const &_Data);
 	EVP_PKEY *fg_LoadPublicKeyFromDER(NContainer::CSecureByteVector const &_Data);
 	bool fg_IsPostQuantumKey(EVP_PKEY const *_pKey);
+	CPublicKeySetting fg_GetKeySetting(EVP_PKEY const *_pKey);
 	NContainer::CSecureByteVector fg_ConvertPrivateKeyToDER(EVP_PKEY *_pKey);
 	NContainer::CSecureByteVector fg_ConvertPublicKeyToDER(EVP_PKEY *_pKey);
 	EVP_PKEY *fg_GenerateKey(CCertificateOptions const &_Options);

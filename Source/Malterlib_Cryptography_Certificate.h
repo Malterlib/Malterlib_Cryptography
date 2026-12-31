@@ -119,6 +119,7 @@ namespace NMib::NCryptography
 		static NContainer::TCMap<NStr::CStr, NContainer::TCVector<CCertificateExtension>> fs_GetCertificateExtensions(NContainer::CByteVector const &_CertificateData);
 		static NContainer::TCMap<NStr::CStr, NContainer::TCVector<CCertificateExtension>> fs_GetCertificateRequestExtensions(NContainer::CByteVector const &_CertificateData);
 		static NContainer::CSecureByteVector fs_GetCertificatePublicKey(NContainer::CByteVector const &_CertificateData);
+		static CPublicKeySetting fs_GetCertificateKeySetting(NContainer::CByteVector const &_CertificateData);
 
 		static auto fs_VerifyCertificateChain
 			(

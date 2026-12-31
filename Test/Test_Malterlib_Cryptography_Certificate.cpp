@@ -166,6 +166,8 @@ void CCertificate_Tests::f_DoTests()
 			CByteVector Leaf;
 			CCertificate::fs_SignClientCertificate(Root, RootKey, Request, Leaf, SignOptions);
 
+			DMibExpectTrue(CCertificate::fs_GetCertificateKeySetting(Leaf).f_GetTypeID() == KeySetting.f_GetTypeID());
+
 			CCertificateVerifyOptions VerifyOptions;
 			VerifyOptions.m_AllowedLeafKeyTypes = {KeySetting};
 			CStr Error;
@@ -180,6 +182,30 @@ void CCertificate_Tests::f_DoTests()
 				VerifyOptions.m_AllowedLeafKeyTypes = {OtherSetting};
 				DMibExpectFalse(CCertificate::fs_VerifyCertificateChain({Leaf}, Root, false, EVerificationPurpose_Any, VerifyOptions, nullptr, Error))(ETestFlag_Aggregated);
 			}
+		}
+	};
+
+	DMibTestSuite("Key Setting")
+	{
+		for
+		(
+			auto const &KeySetting : TCVector<CPublicKeySetting>
+			{
+				CPublicKeySettings_RSA(3072)
+				, CPublicKeySettings_EC_Secp256r1{}
+				, CPublicKeySettings_EC_Secp384r1{}
+				, CPublicKeySettings_EC_Secp521r1{}
+			}
+		)
+		{
+			DMibTestPath("KeySetting {}"_f << uint32(KeySetting.f_GetTypeID()));
+			CCertificateOptions Options;
+			Options.m_CommonName = "Test";
+			Options.m_KeySetting = KeySetting;
+			CByteVector Certificate;
+			CSecureByteVector Key;
+			CCertificate::fs_GenerateSelfSignedCertAndKey(Options, Certificate, Key, {});
+			DMibExpectTrue(CCertificate::fs_GetCertificateKeySetting(Certificate) == KeySetting);
 		}
 	};
 
