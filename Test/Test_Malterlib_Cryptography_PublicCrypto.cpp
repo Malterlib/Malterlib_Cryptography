@@ -28,9 +28,11 @@ void CPublicCrypto_Tests::f_DoTests()
 		CSecureByteVector Truncated(Message);
 		Truncated.f_SetLen(Truncated.f_GetLen() - 1);
 
-		// Apparently we cannot create EPublicKeyType::mc_EC_X25519 keys
-		for (EPublicKeyType KeyType = EPublicKeyType::mc_RSA; KeyType <= EPublicKeyType::mc_EC_Secp521r1; KeyType = EPublicKeyType(uint32(KeyType) + 1))
+		for (EPublicKeyType KeyType = EPublicKeyType::mc_RSA; KeyType <= EPublicKeyType::mc_SlhDsa_Shake_256f; KeyType = EPublicKeyType(uint32(KeyType) + 1))
 		{
+			if (KeyType == EPublicKeyType::mc_EC_X25519) // X25519 is for key agreement.
+				continue;
+
 			DMibTestPath("KeySetting {}"_f << KeyType);
 
 			CPublicKeySetting KeySettings;
@@ -41,11 +43,19 @@ void CPublicCrypto_Tests::f_DoTests()
 			case EPublicKeyType::mc_EC_Secp384r1: KeySettings = CPublicKeySettings_EC_Secp384r1{}; break;
 			case EPublicKeyType::mc_EC_Secp521r1: KeySettings = CPublicKeySettings_EC_Secp521r1{}; break;
 			case EPublicKeyType::mc_EC_X25519: KeySettings = CPublicKeySettings_EC_X25519{}; break;
+			case EPublicKeyType::mc_MlDsa_44: KeySettings = CPublicKeySettings_MlDsa_44{}; break;
+			case EPublicKeyType::mc_MlDsa_65: KeySettings = CPublicKeySettings_MlDsa_65{}; break;
+			case EPublicKeyType::mc_MlDsa_87: KeySettings = CPublicKeySettings_MlDsa_87{}; break;
+			case EPublicKeyType::mc_SlhDsa_Sha2_128s: KeySettings = CPublicKeySettings_SlhDsa_Sha2_128s{}; break;
+			case EPublicKeyType::mc_SlhDsa_Sha2_128s_WithSha256: KeySettings = CPublicKeySettings_SlhDsa_Sha2_128s_WithSha256{}; break;
+			case EPublicKeyType::mc_SlhDsa_Shake_256f: KeySettings = CPublicKeySettings_SlhDsa_Shake_256f{}; break;
 			}
 
 			NContainer::CSecureByteVector PrivateKey;
 			NContainer::CSecureByteVector PublicKey;
 			CPublicCrypto::fs_GenerateKeys(PrivateKey, PublicKey, KeySettings);
+			DMibExpect(uint32(CPublicCrypto::fs_PublicKeySettingsFromPrivateKey(PrivateKey).f_GetTypeID()), ==, uint32(KeyType));
+			DMibExpect(CPublicCrypto::fs_GetPublicKeyFromPrivateKey(PrivateKey), ==, PublicKey);
 			NContainer::CSecureByteVector Signature = CPublicCrypto::fs_SignMessage(Message, PrivateKey);
 			DMibExpectTrue(CPublicCrypto::fs_VerifySignature(Message, PublicKey, Signature));
 
@@ -69,6 +79,44 @@ void CPublicCrypto_Tests::f_DoTests()
 			}
 		}
 	};
+	DMibTestSuite("Key Type Names")
+	{
+		// The names are stored in files and secrets
+		struct CKeyName
+		{
+			CPublicKeySetting m_Setting;
+			CStr m_Name;
+		};
+
+		CKeyName const Names[] =
+			{
+				{CPublicKeySettings_RSA(3072), "RSA-3072"}
+				, {CPublicKeySettings_EC_Secp256r1{}, "secp256r1"}
+				, {CPublicKeySettings_EC_Secp384r1{}, "secp384r1"}
+				, {CPublicKeySettings_EC_Secp521r1{}, "secp521r1"}
+				, {CPublicKeySettings_EC_X25519{}, "X25519"}
+				, {CPublicKeySettings_MlDsa_44{}, "ML-DSA-44"}
+				, {CPublicKeySettings_MlDsa_65{}, "ML-DSA-65"}
+				, {CPublicKeySettings_MlDsa_87{}, "ML-DSA-87"}
+				, {CPublicKeySettings_SlhDsa_Sha2_128s{}, "SLH-DSA-SHA2-128s"}
+				, {CPublicKeySettings_SlhDsa_Sha2_128s_WithSha256{}, "SLH-DSA-SHA2-128s-with-SHA256"}
+				, {CPublicKeySettings_SlhDsa_Shake_256f{}, "SLH-DSA-SHAKE-256f"}
+			}
+		;
+		for (auto const &Name : Names)
+		{
+			DMibTestPath(Name.m_Name);
+			DMibExpect(fg_PublicKeySettingToString(Name.m_Setting), ==, Name.m_Name);
+			DMibExpectTrue(fg_PublicKeySettingFromString(Name.m_Name) == Name.m_Setting);
+		}
+
+		for (auto pName : {"", "RSA-", "RSA-0", "RSA-abc", "RSA-3072x", "secp521R1", "ML-DSA-88"})
+		{
+			DMibTestPath("Unknown '{}'"_f << pName);
+			DMibExpectException(fg_PublicKeySettingFromString(pName), DMibErrorInstanceCryptography(CStr("Unknown public key type '{}'"_f << pName)));
+		}
+	};
+
 	DMibTestSuite("Raw EC Signatures")
 	{
 		// R and S are fixed width in a raw signature (JWS ES256 and friends). A component with leading zero bytes, 1 in 256 for P-256 and about

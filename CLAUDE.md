@@ -10,7 +10,7 @@ The Cryptography module provides comprehensive cryptographic functionality for t
 - **Hash Functions**: MD5, SHA family (SHA1, SHA256, SHA384, SHA512)
 - **Symmetric Cryptography**: AES encryption/decryption with various modes
 - **Strength** - Shared equivalent symmetric strength levels (`ECryptoStrength`, `<Mib/Cryptography/Strength>`)
-- **Public Key Cryptography**: RSA, Elliptic Curve (secp256r1, secp384r1, secp521r1, X25519)
+- **Public Key Cryptography**: RSA, Elliptic Curve (secp256r1, secp384r1, secp521r1, X25519), ML-DSA, SLH-DSA
 - **Message Authentication**: HMAC implementations
 - **Key Derivation**: PBKDF2 and other key derivation functions
 - **Random Data Generation**: Cryptographically secure random number generation
@@ -82,6 +82,10 @@ The Cryptography module provides comprehensive cryptographic functionality for t
 // Malterlib_Cryptography_Certificate.h
 // System integration in Malterlib_Cryptography_Certificate_System.cpp
 ```
+
+### Post-Quantum Keys
+
+Read `Documentation/PostQuantumKeys.md` before using the ML-DSA and SLH-DSA key types.
 
 ### Using Symmetric Encryption
 ```cpp

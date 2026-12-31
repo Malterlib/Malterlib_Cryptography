@@ -162,17 +162,7 @@ namespace NMib::NCryptography
 
 					bool bGenerateNewKey = o_KeyData.f_IsEmpty();
 
-					EVP_PKEY *pKey;
-					if (bGenerateNewKey)
-					{
-						ERR_clear_error();
-						pKey = EVP_PKEY_new();
-						if (!pKey)
-							DMibErrorCryptography(fg_GetExceptionStr("Error creating key"));
-					}
-					else
-						pKey = fg_LoadPrivateKey(o_KeyData);
-
+					EVP_PKEY *pKey = bGenerateNewKey ? fg_GenerateKey(_Options) : fg_LoadPrivateKey(o_KeyData);
 					auto Cleanup0 = g_OnScopeExit / [&]()
 						{
 							EVP_PKEY_free(pKey);
@@ -188,9 +178,6 @@ namespace NMib::NCryptography
 							X509_REQ_free(pCertificateRequest);
 						}
 					;
-
-					if (bGenerateNewKey)
-						fg_GenerateKey(pKey, _Options);
 
 					fg_GenerateSubject(X509_REQ_get_subject_name(pCertificateRequest), _Options);
 
@@ -329,7 +316,7 @@ namespace NMib::NCryptography
 
 					{
 						ERR_clear_error();
-						EVP_PKEY *pPublicKey = X509_REQ_get_pubkey(pCertificateRequest);
+						EVP_PKEY *pPublicKey = fg_GetRequestPublicKey(pCertificateRequest);
 						if (!pPublicKey)
 							DMibErrorCryptography(fg_GetExceptionStr("The certificate request does not contain a public key"));
 
@@ -401,7 +388,7 @@ namespace NMib::NCryptography
 
 					{
 						ERR_clear_error();
-						auto pPublicKey = X509_REQ_get_pubkey(pCertificateRequest);
+						auto pPublicKey = fg_GetRequestPublicKey(pCertificateRequest);
 						if (!pPublicKey)
 							DMibErrorCryptography(fg_GetExceptionStr("Found no public key in certificate"));
 						auto Cleanup = g_OnScopeExit / [&]
@@ -564,17 +551,12 @@ namespace NMib::NCryptography
 							X509_free(pCertificate);
 						}
 					;
-					ERR_clear_error();
-					EVP_PKEY *pKey = EVP_PKEY_new();
-					if (!pKey)
-						DMibErrorCryptography(fg_GetExceptionStr("Error creating key"));
+					EVP_PKEY *pKey = fg_GenerateKey(_Options);
 					auto Cleanup1 = g_OnScopeExit / [&]()
 						{
 							EVP_PKEY_free(pKey);
 						}
 					;
-
-					fg_GenerateKey(pKey, _Options);
 
 					ERR_clear_error();
 					if (!X509_set_version(pCertificate, 2))
@@ -620,7 +602,12 @@ namespace NMib::NCryptography
 					}
 
 					ERR_clear_error();
-					if (!X509_sign(pCertificate, pKey, fg_GetDigest(_SignOptions.m_Digest, pKey)))
+					if (_SignOptions.m_bUnsigned)
+					{
+						if (!X509_set_unsigned(pCertificate))
+							DMibErrorCryptography(fg_GetExceptionStr("Cannot mark the X.509 certificate as unsigned"));
+					}
+					else if (!X509_sign(pCertificate, pKey, fg_GetDigest(_SignOptions.m_Digest, pKey)))
 						DMibErrorCryptography(fg_GetExceptionStr("Error signing selfsigned certificate"));
 
 					o_CertData = fg_ConvertX509ToBinary(pCertificate);

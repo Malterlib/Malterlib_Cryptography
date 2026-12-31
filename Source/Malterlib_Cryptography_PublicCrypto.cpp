@@ -15,6 +15,60 @@ namespace NMib::NCryptography
 	{
 	}
 
+	// Names are stored in files and secrets, so they must not change. fg_PublicKeySettingFromString reads them.
+	NStr::CStr fg_PublicKeySettingToString(CPublicKeySetting const &_KeySetting)
+	{
+		switch (_KeySetting.f_GetTypeID())
+		{
+		case EPublicKeyType::mc_RSA: return NStr::fg_Format("RSA-{}", _KeySetting.f_Get<EPublicKeyType::mc_RSA>().m_KeyLength);
+		case EPublicKeyType::mc_EC_Secp256r1: return "secp256r1";
+		case EPublicKeyType::mc_EC_Secp384r1: return "secp384r1";
+		case EPublicKeyType::mc_EC_Secp521r1: return "secp521r1";
+		case EPublicKeyType::mc_EC_X25519: return "X25519";
+		case EPublicKeyType::mc_MlDsa_44: return "ML-DSA-44";
+		case EPublicKeyType::mc_MlDsa_65: return "ML-DSA-65";
+		case EPublicKeyType::mc_MlDsa_87: return "ML-DSA-87";
+		case EPublicKeyType::mc_SlhDsa_Sha2_128s: return "SLH-DSA-SHA2-128s";
+		case EPublicKeyType::mc_SlhDsa_Sha2_128s_WithSha256: return "SLH-DSA-SHA2-128s-with-SHA256";
+		case EPublicKeyType::mc_SlhDsa_Shake_256f: return "SLH-DSA-SHAKE-256f";
+		}
+
+		DMibErrorCryptography("Unknown public key type");
+	}
+
+	CPublicKeySetting fg_PublicKeySettingFromString(NStr::CStr const &_Name)
+	{
+		if (_Name.f_StartsWith("RSA-"))
+		{
+			CPublicKeySetting Setting = CPublicKeySettings_RSA(_Name.f_RemovePrefix("RSA-").f_ToInt(uint32(0)));
+			if (Setting.f_Get<EPublicKeyType::mc_RSA>().m_KeyLength && fg_PublicKeySettingToString(Setting) == _Name)
+				return Setting;
+		}
+
+		for
+		(
+			auto const &Setting :
+			{
+				CPublicKeySetting(CPublicKeySettings_EC_Secp256r1{})
+				, CPublicKeySetting(CPublicKeySettings_EC_Secp384r1{})
+				, CPublicKeySetting(CPublicKeySettings_EC_Secp521r1{})
+				, CPublicKeySetting(CPublicKeySettings_EC_X25519{})
+				, CPublicKeySetting(CPublicKeySettings_MlDsa_44{})
+				, CPublicKeySetting(CPublicKeySettings_MlDsa_65{})
+				, CPublicKeySetting(CPublicKeySettings_MlDsa_87{})
+				, CPublicKeySetting(CPublicKeySettings_SlhDsa_Sha2_128s{})
+				, CPublicKeySetting(CPublicKeySettings_SlhDsa_Sha2_128s_WithSha256{})
+				, CPublicKeySetting(CPublicKeySettings_SlhDsa_Shake_256f{})
+			}
+		)
+		{
+			if (fg_PublicKeySettingToString(Setting) == _Name)
+				return Setting;
+		}
+
+		DMibErrorCryptography(NStr::fg_Format("Unknown public key type '{}'", _Name));
+	}
+
 	NContainer::CSecureByteVector CPublicCrypto::fs_GetPublicKeyFromPrivateKey(NContainer::CSecureByteVector const &_PrivateKey)
 	{
 		return fg_RunProtectRegisters
@@ -220,18 +274,15 @@ namespace NMib::NCryptography
 					if (EVP_DigestSignInit(pCtx, NULL, pMd, NULL, pKey) != 1)
 						DMibErrorCryptography(fg_GetExceptionStr("EVP_DigestSignInit failed"));
 
-					ERR_clear_error();
-					if (EVP_DigestSignUpdate(pCtx, _Message.f_GetArray(), _Message.f_GetLen()) != 1)
-						DMibErrorCryptography(fg_GetExceptionStr("EVP_DigestSignUpdate failed"));
-
+					// Use the one-shot API because EVP_DigestSignUpdate rejects keys that require the whole message.
 					ERR_clear_error();
 					size_t Len;
-					if (EVP_DigestSignFinal(pCtx, nullptr, &Len) != 1)
-						DMibErrorCryptography(fg_GetExceptionStr("EVP_DigestSignFinal failed"));
+					if (EVP_DigestSign(pCtx, nullptr, &Len, _Message.f_GetArray(), _Message.f_GetLen()) != 1)
+						DMibErrorCryptography(fg_GetExceptionStr("Cannot determine the message signature size"));
 
 					ERR_clear_error();
-					if (EVP_DigestSignFinal(pCtx, Signature.f_GetArray(Len), &Len) != 1)
-						DMibErrorCryptography(fg_GetExceptionStr("EVP_DigestSignFinal failed"));
+					if (EVP_DigestSign(pCtx, Signature.f_GetArray(Len), &Len, _Message.f_GetArray(), _Message.f_GetLen()) != 1)
+						DMibErrorCryptography(fg_GetExceptionStr("Cannot sign the message"));
 
 					Signature.f_SetLen(Len);
 					return Signature;
@@ -372,13 +423,9 @@ namespace NMib::NCryptography
 						DMibErrorCryptography(fg_GetExceptionStr("EVP_DigestVerifyInit failed"));
 
 					ERR_clear_error();
-					if (EVP_DigestVerifyUpdate(pCtx, _Message.f_GetArray(), _Message.f_GetLen()) != 1)
-						DMibErrorCryptography(fg_GetExceptionStr("EVP_DigestVerifyUpdate failed"));
-
-					ERR_clear_error();
-					int Result = EVP_DigestVerifyFinal(pCtx, _Signature.f_GetArray(), _Signature.f_GetLen());
+					int Result = EVP_DigestVerify(pCtx, _Signature.f_GetArray(), _Signature.f_GetLen(), _Message.f_GetArray(), _Message.f_GetLen());
 					if (Result & ~0x01)
-						DMibErrorCryptography(fg_GetExceptionStr("EVP_DigestVerifyFinal failed"));
+						DMibErrorCryptography(fg_GetExceptionStr("Cannot verify the message signature"));
 					return Result == 1;
 				}
 			)
@@ -391,19 +438,15 @@ namespace NMib::NCryptography
 			(
 				[&]() -> decltype(auto)
 				{
-					ERR_clear_error();
-					EVP_PKEY *pKey = EVP_PKEY_new();
-					if (!pKey)
-						DMibErrorCryptography(fg_GetExceptionStr("Error creating key (1)"));
+					CCertificateOptions Options;
+					Options.m_KeySetting = _KeySetting;
+
+					EVP_PKEY *pKey = fg_GenerateKey(Options);
 					auto Cleanup0 = g_OnScopeExit / [&]
 						{
 							EVP_PKEY_free(pKey);
 						}
 					;
-					CCertificateOptions Options;
-					Options.m_KeySetting = _KeySetting;
-					fg_GenerateKey(pKey, Options);
-
 					switch (_KeySetting.f_GetTypeID())
 					{
 					case EPublicKeyType::mc_EC_Secp256r1:
@@ -414,7 +457,14 @@ namespace NMib::NCryptography
 						if (!EVP_PKEY_get0_EC_KEY(pKey)) //Did we get one?
 							DMibErrorCryptography(fg_GetExceptionStr("Error getting EC_Key"));
 						break;
-					case EPublicKeyType::mc_RSA: break;
+					case EPublicKeyType::mc_RSA:
+					case EPublicKeyType::mc_MlDsa_44:
+					case EPublicKeyType::mc_MlDsa_65:
+					case EPublicKeyType::mc_MlDsa_87:
+					case EPublicKeyType::mc_SlhDsa_Sha2_128s:
+					case EPublicKeyType::mc_SlhDsa_Sha2_128s_WithSha256:
+					case EPublicKeyType::mc_SlhDsa_Shake_256f:
+						break;
 					}
 
 					o_PrivateKeyData = fg_ConvertPrivateKeyToDER(pKey);
@@ -444,6 +494,12 @@ namespace NMib::NCryptography
 					switch (KeyType)
 					{
 					case EVP_PKEY_RSA: return CPublicKeySettings_RSA{uint32(EVP_PKEY_bits(pKey))};
+					case EVP_PKEY_ML_DSA_44: return CPublicKeySettings_MlDsa_44{};
+					case EVP_PKEY_ML_DSA_65: return CPublicKeySettings_MlDsa_65{};
+					case EVP_PKEY_ML_DSA_87: return CPublicKeySettings_MlDsa_87{};
+					case EVP_PKEY_SLH_DSA_SHA2_128S: return CPublicKeySettings_SlhDsa_Sha2_128s{};
+					case EVP_PKEY_SLH_DSA_SHA2_128S_WITH_SHA256: return CPublicKeySettings_SlhDsa_Sha2_128s_WithSha256{};
+					case EVP_PKEY_SLH_DSA_SHAKE_256F: return CPublicKeySettings_SlhDsa_Shake_256f{};
 					case EVP_PKEY_EC:
 						{
 							if (EC_KEY *pECKey = EVP_PKEY_get0_EC_KEY(pKey))
@@ -485,6 +541,13 @@ namespace NMib::NCryptography
 		case EPublicKeyType::mc_EC_Secp384r1: return EDigestType_SHA384;
 		case EPublicKeyType::mc_EC_Secp256r1: return EDigestType_SHA256;
 		case EPublicKeyType::mc_EC_X25519: return EDigestType_SHA256;
+		case EPublicKeyType::mc_SlhDsa_Sha2_128s_WithSha256: return EDigestType_SHA256;
+		case EPublicKeyType::mc_MlDsa_44:
+		case EPublicKeyType::mc_MlDsa_65:
+		case EPublicKeyType::mc_MlDsa_87:
+		case EPublicKeyType::mc_SlhDsa_Sha2_128s:
+		case EPublicKeyType::mc_SlhDsa_Shake_256f:
+			return EDigestType_None; // The signature algorithm handles hashing.
 		}
 		DMibErrorCryptography("Unsupported key setting");
 	}

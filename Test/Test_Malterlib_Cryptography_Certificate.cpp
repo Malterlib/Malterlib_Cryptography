@@ -68,6 +68,121 @@ void CCertificate_Tests::f_DoTests()
 		DMibExpect(CCertificate::fs_GetCertificateHostnames(MalformedData, false), ==, fg_CreateVector<CStr>("malformed1"));
 	};
 
+	DMibTestSuite("Post-Quantum Chain")
+	{
+		auto fIssue = []
+			(
+				CByteVector const &_CACertificate
+				, CSecureByteVector const &_CAKey
+				, CStr const &_Name
+				, CPublicKeySetting const &_KeySetting
+				, bool _bCA
+				, CByteVector &o_Certificate
+				, CSecureByteVector &o_Key
+			)
+			{
+				DMibTestPath(_Name);
+				CCertificateOptions Options;
+				Options.m_CommonName = _Name;
+				Options.m_KeySetting = _KeySetting;
+				if (_bCA)
+					Options.f_MakeCA();
+
+				CByteVector Request;
+				CCertificate::fs_GenerateClientCertificateRequest(Options, Request, o_Key);
+				CCertificateSignOptions SignOptions;
+				SignOptions.m_Serial = 2;
+				CCertificate::fs_SignClientCertificate(_CACertificate, _CAKey, Request, o_Certificate, SignOptions);
+				DMibExpectNoException(CCertificate::fs_VerifyCertificateRequestSameKeyAsCertificate(Request, o_Certificate));
+			}
+		;
+
+		for (bool bUnsigned : {false, true})
+		{
+			DMibTestPath(bUnsigned ? "Unsigned Root" : "Signed Root");
+
+			CByteVector Root;
+			CSecureByteVector RootKey;
+			CCertificateOptions Options;
+			Options.m_CommonName = "Root";
+			Options.m_KeySetting = CPublicKeySettings_SlhDsa_Shake_256f{};
+			Options.f_MakeCA();
+			CCertificateSignOptions SignOptions;
+			SignOptions.m_bUnsigned = bUnsigned;
+			CCertificate::fs_GenerateSelfSignedCertAndKey(Options, Root, RootKey, SignOptions);
+			DMibExpect(Root.f_GetLen() < 1000, ==, bUnsigned);
+
+			CByteVector Intermediate;
+			CSecureByteVector IntermediateKey;
+			fIssue(Root, RootKey, "Intermediate", CPublicKeySettings_SlhDsa_Shake_256f{}, true, Intermediate, IntermediateKey);
+
+			CByteVector Leaf;
+			CSecureByteVector LeafKey;
+			fIssue(Intermediate, IntermediateKey, "Leaf", CPublicKeySettings_MlDsa_87{}, false, Leaf, LeafKey);
+
+			CStr Error;
+			DMibExpectTrue(CCertificate::fs_VerifyCertificateChain({Leaf, Intermediate}, Root, false, EVerificationPurpose_Any, {}, nullptr, Error));
+			DMibExpect(Error, ==, "");
+			DMibExpectFalse(CCertificate::fs_VerifyCertificateChain({Leaf}, Root, false, EVerificationPurpose_Any, {}, nullptr, Error));
+		}
+	};
+
+	DMibTestSuite("Post-Quantum Key Types")
+	{
+		TCVector<CPublicKeySetting> const KeySettings =
+			{
+				CPublicKeySettings_MlDsa_44{}
+				, CPublicKeySettings_MlDsa_65{}
+				, CPublicKeySettings_MlDsa_87{}
+				, CPublicKeySettings_SlhDsa_Sha2_128s{}
+				, CPublicKeySettings_SlhDsa_Sha2_128s_WithSha256{}
+				, CPublicKeySettings_SlhDsa_Shake_256f{}
+			}
+		;
+
+		for (auto const &KeySetting : KeySettings)
+		{
+			DMibTestPath("KeySetting {}"_f << uint32(KeySetting.f_GetTypeID()));
+
+			CCertificateOptions RootOptions;
+			RootOptions.m_CommonName = "Root";
+			RootOptions.m_KeySetting = KeySetting;
+			RootOptions.f_MakeCA();
+			CByteVector Root;
+			CSecureByteVector RootKey;
+			CCertificate::fs_GenerateSelfSignedCertAndKey(RootOptions, Root, RootKey, {});
+
+			CCertificateOptions Options;
+			Options.m_CommonName = "Leaf";
+			Options.m_KeySetting = KeySetting;
+			CByteVector Request;
+			CSecureByteVector Key;
+			CCertificate::fs_GenerateClientCertificateRequest(Options, Request, Key);
+
+			CCertificateSignOptions SignOptions;
+			SignOptions.m_Serial = 2;
+			SignOptions.m_LeafRole = ECertificateLeafRole_ClientAuth;
+			SignOptions.m_AllowedKeyTypes = {KeySetting};
+			CByteVector Leaf;
+			CCertificate::fs_SignClientCertificate(Root, RootKey, Request, Leaf, SignOptions);
+
+			CCertificateVerifyOptions VerifyOptions;
+			VerifyOptions.m_AllowedLeafKeyTypes = {KeySetting};
+			CStr Error;
+			DMibExpectTrue(CCertificate::fs_VerifyCertificateChain({Leaf}, Root, false, EVerificationPurpose_Any, VerifyOptions, nullptr, Error));
+			DMibExpect(Error, ==, "");
+
+			for (auto const &OtherSetting : KeySettings)
+			{
+				if (OtherSetting.f_GetTypeID() == KeySetting.f_GetTypeID())
+					continue;
+
+				VerifyOptions.m_AllowedLeafKeyTypes = {OtherSetting};
+				DMibExpectFalse(CCertificate::fs_VerifyCertificateChain({Leaf}, Root, false, EVerificationPurpose_Any, VerifyOptions, nullptr, Error))(ETestFlag_Aggregated);
+			}
+		}
+	};
+
 	DMibTestSuite("Properties")
 	{
 		CCertificate::fs_RegisterExtension("1.3.6.1.4.1.47722.1.2", "MalterlibTest", "Malterlib Test");

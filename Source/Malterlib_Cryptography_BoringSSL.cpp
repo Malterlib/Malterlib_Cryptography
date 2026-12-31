@@ -202,8 +202,61 @@ namespace NMib::NCryptography::NBoringSSL
 		}
 	}
 
+	namespace
+	{
+		struct CPostQuantumAlgorithm
+		{
+			EPublicKeyType m_KeyType;
+			int m_EVPType;
+			EVP_PKEY_ALG const *(*m_fGetAlgorithm)();
+		};
+
+		constexpr CPostQuantumAlgorithm gc_PostQuantumAlgorithms[] =
+			{
+				{EPublicKeyType::mc_MlDsa_44, EVP_PKEY_ML_DSA_44, &EVP_pkey_ml_dsa_44}
+				, {EPublicKeyType::mc_MlDsa_65, EVP_PKEY_ML_DSA_65, &EVP_pkey_ml_dsa_65}
+				, {EPublicKeyType::mc_MlDsa_87, EVP_PKEY_ML_DSA_87, &EVP_pkey_ml_dsa_87}
+				, {EPublicKeyType::mc_SlhDsa_Sha2_128s, EVP_PKEY_SLH_DSA_SHA2_128S, &EVP_pkey_slh_dsa_sha2_128s}
+				, {EPublicKeyType::mc_SlhDsa_Sha2_128s_WithSha256, EVP_PKEY_SLH_DSA_SHA2_128S_WITH_SHA256, &EVP_pkey_slh_dsa_sha2_128s_with_sha256}
+				, {EPublicKeyType::mc_SlhDsa_Shake_256f, EVP_PKEY_SLH_DSA_SHAKE_256F, &EVP_pkey_slh_dsa_shake_256f}
+			}
+		;
+
+		CPostQuantumAlgorithm const *fg_FindPostQuantumAlgorithm(EPublicKeyType _KeyType)
+		{
+			for (auto &Algorithm : gc_PostQuantumAlgorithms)
+			{
+				if (Algorithm.m_KeyType == _KeyType)
+					return &Algorithm;
+			}
+
+			return nullptr;
+		}
+
+		CPostQuantumAlgorithm const *fg_FindPostQuantumAlgorithm(EVP_PKEY const *_pKey)
+		{
+			for (auto &Algorithm : gc_PostQuantumAlgorithms)
+			{
+				if (Algorithm.m_EVPType == EVP_PKEY_id(_pKey))
+					return &Algorithm;
+			}
+
+			return nullptr;
+		}
+
+		// BoringSSL's default decoders omit SLH-DSA.
+		NContainer::TCVector<EVP_PKEY_ALG const *> fg_GetExtraKeyAlgorithms()
+		{
+			return {EVP_pkey_slh_dsa_sha2_128s(), EVP_pkey_slh_dsa_sha2_128s_with_sha256(), EVP_pkey_slh_dsa_shake_256f()};
+		}
+	}
+
 	EVP_MD const *fg_GetDigest(EDigestType _Digest, EVP_PKEY *_pKey)
 	{
+		// Among the ML-DSA and SLH-DSA variants, only mc_SlhDsa_Sha2_128s_WithSha256 takes a digest. The others take the whole message.
+		if (auto pAlgorithm = fg_FindPostQuantumAlgorithm(_pKey))
+			return pAlgorithm->m_KeyType == EPublicKeyType::mc_SlhDsa_Sha2_128s_WithSha256 ? EVP_sha256() : nullptr;
+
 		switch (_Digest)
 		{
 		case EDigestType_Automatic:
@@ -268,6 +321,11 @@ namespace NMib::NCryptography::NBoringSSL
 		ERR_clear_error();
 		EVP_PKEY *pKey = d2i_PrivateKey_bio(pMemoryBio, nullptr);
 		if (!pKey)
+		{
+			auto ExtraAlgorithms = fg_GetExtraKeyAlgorithms();
+			pKey = EVP_PKEY_from_private_key_info(_Data.f_GetArray(), _Data.f_GetLen(), ExtraAlgorithms.f_GetArray(), ExtraAlgorithms.f_GetLen());
+		}
+		if (!pKey)
 			DMibErrorCryptography(fg_GetExceptionStr("Failed to read private key"));
 
 		return pKey;
@@ -289,15 +347,46 @@ namespace NMib::NCryptography::NBoringSSL
 		ERR_clear_error();
 		EVP_PKEY *pKey = d2i_PUBKEY_bio(pMemoryBio, nullptr);
 		if (!pKey)
+		{
+			auto ExtraAlgorithms = fg_GetExtraKeyAlgorithms();
+			pKey = EVP_PKEY_from_subject_public_key_info(_Data.f_GetArray(), _Data.f_GetLen(), ExtraAlgorithms.f_GetArray(), ExtraAlgorithms.f_GetLen());
+		}
+		if (!pKey)
 			DMibErrorCryptography(fg_GetExceptionStr("Failed to read public key"));
 
 		return pKey;
+	}
+
+	bool fg_IsPostQuantumKey(EVP_PKEY const *_pKey)
+	{
+		return fg_FindPostQuantumAlgorithm(_pKey) != nullptr;
 	}
 
 	NContainer::CSecureByteVector fg_ConvertPrivateKeyToDER(EVP_PKEY *_pKey)
 	{
 		if (!_pKey)
 			DMibErrorCryptography("Key in nullptr");
+
+		if (fg_IsPostQuantumKey(_pKey))
+		{
+			// These keys need PKCS#8 encoding. The traditional private key formats do not cover them.
+			CBB Builder;
+			uint8 *pDer = nullptr;
+			size_t DerLen = 0;
+			ERR_clear_error();
+			if (!CBB_init(&Builder, 256) || !EVP_marshal_private_key(&Builder, _pKey) || !CBB_finish(&Builder, &pDer, &DerLen))
+			{
+				CBB_cleanup(&Builder);
+				DMibErrorCryptography(fg_GetExceptionStr("Cannot encode the private key as PKCS#8"));
+			}
+			auto CleanupDer = g_OnScopeExit / [&]
+				{
+					OPENSSL_free(pDer);
+				}
+			;
+
+			return NContainer::CSecureByteVector(pDer, DerLen);
+		}
 
 		ERR_clear_error();
 		BIO *pMemoryBio = BIO_new(BIO_s_mem());
@@ -348,8 +437,29 @@ namespace NMib::NCryptography::NBoringSSL
 		return Return;
 	}
 
-	void fg_GenerateKey(EVP_PKEY *_pKey, CCertificateOptions const &_Options)
+	// The caller owns the returned key and must release it with EVP_PKEY_free.
+	EVP_PKEY *fg_GenerateKey(CCertificateOptions const &_Options)
 	{
+		if (auto pAlgorithm = fg_FindPostQuantumAlgorithm(_Options.m_KeySetting.f_GetTypeID()))
+		{
+			ERR_clear_error();
+			EVP_PKEY *pPostQuantumKey = EVP_PKEY_generate_from_alg(pAlgorithm->m_fGetAlgorithm());
+			if (!pPostQuantumKey)
+				DMibErrorCryptography(fg_GetExceptionStr("Cannot generate the post-quantum key"));
+
+			return pPostQuantumKey;
+		}
+
+		ERR_clear_error();
+		EVP_PKEY *pKey = EVP_PKEY_new();
+		if (!pKey)
+			DMibErrorCryptography(fg_GetExceptionStr("Cannot allocate the key"));
+		auto CleanupKey = g_OnScopeExit / [&]
+			{
+				EVP_PKEY_free(pKey);
+			}
+		;
+
 		switch (_Options.m_KeySetting.f_GetTypeID())
 		{
 		case EPublicKeyType::mc_RSA:
@@ -359,7 +469,7 @@ namespace NMib::NCryptography::NBoringSSL
 				if (!pRSA)
 					DMibErrorCryptography(fg_GetExceptionStr("Error generating RSA key"));
 				ERR_clear_error();
-				if (!EVP_PKEY_assign_RSA(_pKey, pRSA))
+				if (!EVP_PKEY_assign_RSA(pKey, pRSA))
 					DMibErrorCryptography(fg_GetExceptionStr("Error assigning RSA key"));
 				pRSA = nullptr;
 			}
@@ -396,13 +506,17 @@ namespace NMib::NCryptography::NBoringSSL
 					DMibErrorCryptography(fg_GetExceptionStr("Error generating elliptic curve key"));
 				EC_KEY_set_asn1_flag(pECKey, OPENSSL_EC_NAMED_CURVE);
 				ERR_clear_error();
-				if (!EVP_PKEY_assign_EC_KEY(_pKey, pECKey))
+				if (!EVP_PKEY_assign_EC_KEY(pKey, pECKey))
 					DMibErrorCryptography(fg_GetExceptionStr("Error assigning elliptic curve key"));
 				Cleanup.f_Clear();
 			}
 			break;
 		default: DMibErrorCryptography("Invalid key type");
 		}
+
+		CleanupKey.f_Clear();
+
+		return pKey;
 	}
 
 	X509 *fg_LoadCertificate(NContainer::CByteVector const &_CertificateData)
@@ -425,7 +539,44 @@ namespace NMib::NCryptography::NBoringSSL
 		if (!pCertificate)
 			DMibErrorCryptography(fg_GetExceptionStr("Error reading x509 certificate"));
 
-		return pCertificate;
+		if (X509_get0_pubkey(pCertificate))
+			return pCertificate;
+
+		// BoringSSL can parse the certificate without decoding its public key. Retry with the SLH-DSA algorithms enabled.
+		auto CleanupCertificate = g_OnScopeExit / [&]
+			{
+				X509_free(pCertificate);
+			}
+		;
+
+		uint8 *pDer = nullptr;
+		ERR_clear_error();
+		int DerLen = i2d_X509(pCertificate, &pDer);
+		if (DerLen <= 0)
+			DMibErrorCryptography(fg_GetExceptionStr("Cannot encode the X.509 certificate as DER"));
+		auto CleanupDer = g_OnScopeExit / [&]
+			{
+				OPENSSL_free(pDer);
+			}
+		;
+
+		ERR_clear_error();
+		CRYPTO_BUFFER *pBuffer = CRYPTO_BUFFER_new(pDer, DerLen, nullptr);
+		if (!pBuffer)
+			DMibErrorCryptography(fg_GetExceptionStr("Cannot allocate the X.509 certificate buffer"));
+		auto CleanupBuffer = g_OnScopeExit / [&]
+			{
+				CRYPTO_BUFFER_free(pBuffer);
+			}
+		;
+
+		auto ExtraAlgorithms = fg_GetExtraKeyAlgorithms();
+		ERR_clear_error();
+		X509 *pParsedCertificate = X509_parse_with_algorithms(pBuffer, ExtraAlgorithms.f_GetArray(), ExtraAlgorithms.f_GetLen());
+		if (!pParsedCertificate)
+			DMibErrorCryptography(fg_GetExceptionStr("Cannot parse the X.509 certificate with the SLH-DSA decoder"));
+
+		return pParsedCertificate;
 	}
 
 	X509_CRL *fg_LoadCrl(NContainer::CByteVector const &_CertificateData)
@@ -580,6 +731,27 @@ namespace NMib::NCryptography::NBoringSSL
 
 		ERR_clear_error();
 		EVP_PKEY *pKey = PEM_read_bio_PrivateKey(pMemoryBio, nullptr, nullptr, nullptr);
+		if (!pKey && BIO_reset(pMemoryBio) == 1)
+		{
+			char *pName = nullptr;
+			char *pHeader = nullptr;
+			uint8 *pDer = nullptr;
+			long DerLen = 0;
+			if (PEM_read_bio(pMemoryBio, &pName, &pHeader, &pDer, &DerLen))
+			{
+				auto CleanupPem = g_OnScopeExit / [&]
+					{
+						OPENSSL_free(pName);
+						OPENSSL_free(pHeader);
+						OPENSSL_free(pDer);
+					}
+				;
+
+				auto ExtraAlgorithms = fg_GetExtraKeyAlgorithms();
+				if (NStr::CStr(pName) == PEM_STRING_PKCS8INF)
+					pKey = EVP_PKEY_from_private_key_info(pDer, DerLen, ExtraAlgorithms.f_GetArray(), ExtraAlgorithms.f_GetLen());
+			}
+		}
 		if (!pKey)
 			DMibErrorCryptography(fg_GetExceptionStr("Failed to read private key"));
 
@@ -621,6 +793,15 @@ namespace NMib::NCryptography::NBoringSSL
 				break;
 			case EPublicKeyType::mc_EC_X25519:
 				if (KeyType == EVP_PKEY_X25519)
+					return true;
+				break;
+			case EPublicKeyType::mc_MlDsa_44:
+			case EPublicKeyType::mc_MlDsa_65:
+			case EPublicKeyType::mc_MlDsa_87:
+			case EPublicKeyType::mc_SlhDsa_Sha2_128s:
+			case EPublicKeyType::mc_SlhDsa_Sha2_128s_WithSha256:
+			case EPublicKeyType::mc_SlhDsa_Shake_256f:
+				if (KeyType == fg_FindPostQuantumAlgorithm(Setting.f_GetTypeID())->m_EVPType)
 					return true;
 				break;
 			}

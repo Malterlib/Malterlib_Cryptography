@@ -57,9 +57,10 @@ namespace NMib::NCryptography::NBoringSSL
 	EVP_MD const *fg_GetDigest(EDigestType _Digest, EVP_PKEY *_pKey);
 	EVP_PKEY *fg_LoadPrivateKeyFromDER(NContainer::CSecureByteVector const &_Data);
 	EVP_PKEY *fg_LoadPublicKeyFromDER(NContainer::CSecureByteVector const &_Data);
+	bool fg_IsPostQuantumKey(EVP_PKEY const *_pKey);
 	NContainer::CSecureByteVector fg_ConvertPrivateKeyToDER(EVP_PKEY *_pKey);
 	NContainer::CSecureByteVector fg_ConvertPublicKeyToDER(EVP_PKEY *_pKey);
-	void fg_GenerateKey(EVP_PKEY *_pKey, CCertificateOptions const &_Options);
+	EVP_PKEY *fg_GenerateKey(CCertificateOptions const &_Options);
 	X509 *fg_LoadCertificate(NContainer::CByteVector const &_CertificateData);
 	X509_CRL *fg_LoadCrl(NContainer::CByteVector const &_CertificateData);
 	NTime::CTime fg_ConvertFromASN1Time(ASN1_TIME const *_pTime);

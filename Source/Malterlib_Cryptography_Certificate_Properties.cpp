@@ -772,7 +772,7 @@ namespace NMib::NCryptography
 						// Without keyUsage, verify the algorithm can sign; key-agreement-only algorithms cannot authenticate.
 						EVP_PKEY *pLeafSigningKey = X509_get0_pubkey(pLeafCertificate);
 						int LeafKeyType = pLeafSigningKey ? EVP_PKEY_id(pLeafSigningKey) : NID_undef;
-						if (LeafKeyType != EVP_PKEY_RSA && LeafKeyType != EVP_PKEY_EC && LeafKeyType != EVP_PKEY_ED25519)
+						if (LeafKeyType != EVP_PKEY_RSA && LeafKeyType != EVP_PKEY_EC && LeafKeyType != EVP_PKEY_ED25519 && !(pLeafSigningKey && fg_IsPostQuantumKey(pLeafSigningKey)))
 						{
 							o_Error = "Certificate public key type cannot produce signatures";
 							return false;

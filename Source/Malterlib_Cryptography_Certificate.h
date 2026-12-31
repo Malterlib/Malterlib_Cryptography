@@ -88,6 +88,7 @@ namespace NMib::NCryptography
 		int32 m_Serial = 1;
 		int32 m_Days = 365;
 		NContainer::TCMap<NStr::CStr, NContainer::TCVector<CCertificateExtension>> m_Extensions;
+		bool m_bUnsigned = false;                                    // Only fs_GenerateSelfSignedCertAndKey uses this flag to omit the self-signature.
 		ECertificateLeafRole m_LeafRole = ECertificateLeafRole_Unrestricted;
 		NContainer::TCVector<CPublicKeySetting> m_AllowedKeyTypes;   // Empty permits any key; EC entries require the exact curve and RSA entries specify a minimum bit length.
 		NContainer::TCVector<EDigestType> m_AllowedRequestDigests;   // Allowed request-signature digests; empty permits any digest.
